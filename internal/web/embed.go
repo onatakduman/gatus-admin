@@ -74,8 +74,16 @@ func parseAll() *template.Template {
 		"deref": func(b *bool) bool {
 			return b != nil && *b
 		},
-		"join": strings.Join,
-		"list": func(items ...any) []any { return items },
+		// derefOr is for tri-state flags whose absence means something other
+		// than false — an alert with no `enabled` key is enabled.
+		"derefOr": func(b *bool, def bool) bool {
+			if b == nil {
+				return def
+			}
+			return *b
+		},
+		"join":          strings.Join,
+		"list":          func(items ...any) []any { return items },
 		"daOf":          daOf,
 		"daOfGeneric":   daOf,
 		"docsURL":       docsURL,

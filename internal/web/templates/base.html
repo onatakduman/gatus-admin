@@ -227,3 +227,41 @@ i[data-lucide]{display:inline-block;width:16px;height:16px;}
 })();
 </script>
 {{end}}{{end}}
+
+{{/* Repeatable alert rows for the endpoint create/edit forms. Takes .AlertRows.
+     Field names are indexed (alert_0_type, …) rather than parallel arrays so an
+     unchecked checkbox cannot shift the rows that follow it. */}}
+{{define "alertrows"}}
+{{range .}}
+{{$i := .Index}}{{$cur := .Alert.Type}}
+<div class="alert-row">
+  <div class="row">
+    <div class="field"><label>Alert type {{tooltip "alert.type"}}</label>
+      <select name="alert_{{$i}}_type">
+        <option value="">None</option>
+        {{range $t := .Types}}<option value="{{$t}}" {{if eq $t $cur}}selected{{end}}>{{$t}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field"><label>Description {{tooltip "alert.description"}}</label>
+      <input type="text" name="alert_{{$i}}_description" value="{{.Alert.Description}}" placeholder="Service is unreachable">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field"><label>Failure threshold {{tooltip "alert.failure-threshold"}}</label>
+      <input type="number" name="alert_{{$i}}_failure_threshold" value="{{if .Alert.FailureThreshold}}{{.Alert.FailureThreshold}}{{end}}" placeholder="3">
+    </div>
+    <div class="field"><label>Success threshold {{tooltip "alert.success-threshold"}}</label>
+      <input type="number" name="alert_{{$i}}_success_threshold" value="{{if .Alert.SuccessThreshold}}{{.Alert.SuccessThreshold}}{{end}}" placeholder="2">
+    </div>
+    <div class="field"><label>Minimum reminder interval</label>
+      <input type="text" name="alert_{{$i}}_minimum_reminder_interval" value="{{.Alert.MinimumReminderInterval}}" placeholder="1h">
+    </div>
+  </div>
+  <div class="row">
+    <div class="field"><label><input type="checkbox" name="alert_{{$i}}_enabled" {{if derefOr .Alert.Enabled true}}checked{{end}}> Enabled</label></div>
+    <div class="field"><label><input type="checkbox" name="alert_{{$i}}_send_on_resolved" {{if deref .Alert.SendOnResolved}}checked{{end}}> Send on resolved {{tooltip "alert.send-on-resolved"}}</label></div>
+  </div>
+</div>
+{{end}}
+<p class="hint">Leave a row's type as &ldquo;None&rdquo; to skip it. Two blank rows are always available &mdash; save to get two more.</p>
+{{end}}

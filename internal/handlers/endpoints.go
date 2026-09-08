@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -44,6 +46,7 @@ func (h *Handlers) EndpointsList(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, "endpoints.html", map[string]any{
 		"Endpoints": doc.Endpoints,
 		"Groups":    groupList,
+		"AlertRows": buildAlertRows(nil, 2),
 	})
 }
 
@@ -92,11 +95,7 @@ func parseSharedEndpointFields(r *http.Request) configio.Endpoint {
 	if len(labels) > 0 {
 		e.ExtraLabels = labels
 	}
-	alertType := strings.TrimSpace(r.FormValue("alert_type"))
-	alertDesc := strings.TrimSpace(r.FormValue("alert_description"))
-	if alertType != "" {
-		e.Alerts = []configio.Alert{{Type: alertType, Description: alertDesc}}
-	}
+	e.Alerts = parseAlerts(r)
 
 	// Client options
 	timeout := strings.TrimSpace(r.FormValue("client_timeout"))
@@ -139,6 +138,95 @@ func parseSharedEndpointFields(r *http.Request) configio.Endpoint {
 	}
 
 	return e
+}
+
+// alertTypes is the set of alert providers Gatus accepts on an endpoint. Kept
+// here rather than in the template so an endpoint carrying a type this build
+// does not know about still round-trips instead of being silently reset.
+var alertTypes = []string{
+	"aws-ses", "clickup", "custom", "datadog", "discord", "email", "gitea",
+	"github", "gitlab", "googlechat", "gotify", "homeassistant", "ifttt",
+	"ilert", "incident-io", "line", "matrix", "mattermost", "messagebird",
+	"n8n", "newrelic", "ntfy", "opsgenie", "pagerduty", "plivo", "pushover",
+	"rocketchat", "sendgrid", "signal", "signl4", "slack", "splunk",
+	"squadcast", "teams", "teams-workflows", "telegram", "twilio", "vonage",
+	"webex", "zapier", "zulip",
+}
+
+// maxAlertRows caps how far parseAlerts walks the indexed form fields. The form
+// renders far fewer; the cap only stops a hand-crafted request from looping.
+const maxAlertRows = 64
+
+// alertRow is one editable alert in the endpoint form. Types carries the option
+// list for that row, including the row's own type when it is not one we ship.
+type alertRow struct {
+	Index int
+	Alert configio.Alert
+	Types []string
+}
+
+// buildAlertRows renders the endpoint's alerts followed by blank rows, so an
+// operator can add alerts without the form needing JavaScript.
+func buildAlertRows(alerts []configio.Alert, blanks int) []alertRow {
+	rows := make([]alertRow, 0, len(alerts)+blanks)
+	for i, a := range alerts {
+		rows = append(rows, alertRow{Index: i, Alert: a, Types: typesFor(a.Type)})
+	}
+	for i := 0; i < blanks; i++ {
+		rows = append(rows, alertRow{Index: len(alerts) + i, Types: alertTypes})
+	}
+	return rows
+}
+
+func typesFor(current string) []string {
+	if current == "" {
+		return alertTypes
+	}
+	for _, t := range alertTypes {
+		if t == current {
+			return alertTypes
+		}
+	}
+	out := make([]string, 0, len(alertTypes)+1)
+	out = append(out, current)
+	return append(out, alertTypes...)
+}
+
+// parseAlerts reads the indexed alert rows (alert_0_type, alert_0_description,
+// …). Rows are indexed rather than posted as parallel arrays because unchecked
+// checkboxes are not submitted at all, which would shift every later row.
+func parseAlerts(r *http.Request) []configio.Alert {
+	var alerts []configio.Alert
+	for i := 0; i < maxAlertRows; i++ {
+		prefix := fmt.Sprintf("alert_%d_", i)
+		alertType := strings.TrimSpace(r.FormValue(prefix + "type"))
+		if alertType == "" {
+			continue
+		}
+		a := configio.Alert{
+			Type:                    alertType,
+			Description:             strings.TrimSpace(r.FormValue(prefix + "description")),
+			MinimumReminderInterval: strings.TrimSpace(r.FormValue(prefix + "minimum_reminder_interval")),
+		}
+		if v, err := strconv.Atoi(strings.TrimSpace(r.FormValue(prefix + "failure_threshold"))); err == nil {
+			a.FailureThreshold = v
+		}
+		if v, err := strconv.Atoi(strings.TrimSpace(r.FormValue(prefix + "success_threshold"))); err == nil {
+			a.SuccessThreshold = v
+		}
+		if r.FormValue(prefix+"send_on_resolved") == "on" {
+			t := true
+			a.SendOnResolved = &t
+		}
+		// Gatus treats a missing `enabled` as true, so only an explicit opt-out
+		// needs writing — that keeps the YAML free of redundant `enabled: true`.
+		if r.FormValue(prefix+"enabled") != "on" {
+			f := false
+			a.Enabled = &f
+		}
+		alerts = append(alerts, a)
+	}
+	return alerts
 }
 
 func parseEndpointForm(r *http.Request) (configio.Endpoint, error) {
@@ -268,9 +356,10 @@ func (h *Handlers) EndpointEdit(w http.ResponseWriter, r *http.Request) {
 		headerLines = append(headerLines, k+": "+v)
 	}
 	h.render(w, r, "endpoint_edit.html", map[string]any{
-		"Endpoint":        found,
+		"Endpoint":         found,
+		"AlertRows":        buildAlertRows(found.Alerts, 2),
 		"ConditionsJoined": strings.Join(found.Conditions, "\n"),
-		"HeadersJoined":   strings.Join(headerLines, "\n"),
+		"HeadersJoined":    strings.Join(headerLines, "\n"),
 	})
 }
 

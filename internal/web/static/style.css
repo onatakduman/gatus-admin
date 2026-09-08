@@ -360,6 +360,14 @@ details > summary:has(input[type=checkbox][name$="_enabled"]:checked)::after {
   color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
 
+/* Endpoint alert rows */
+.alert-row {
+  border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px);
+  padding: 12px 14px 4px; margin-bottom: 10px;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent);
+}
+.hint { color: var(--muted-foreground); font-size: 12px; margin: 0 0 16px; }
+
 /* Docs side */
 .docs-side {
   border-left: 1px solid var(--border);
