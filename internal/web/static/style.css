@@ -234,7 +234,8 @@ input[type=file] { color: var(--muted-foreground); }
 input[type=checkbox], input[type=radio] {
   appearance: none; -webkit-appearance: none;
   width: 16px; height: 16px; margin: 0 6px 0 0;
-  background: var(--background); border: 1px solid var(--input);
+  background: color-mix(in srgb, var(--foreground) 8%, var(--background));
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 45%, transparent);
   border-radius: 4px; cursor: pointer; vertical-align: middle;
   display: inline-block; position: relative; flex-shrink: 0;
   transition: background 0.12s, border-color 0.12s;
@@ -336,6 +337,28 @@ details {
 }
 details > summary { cursor: pointer; color: var(--muted-foreground); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
 details[open] > summary { margin-bottom: 12px; color: var(--foreground); }
+
+/* Provider headers carry the enable checkbox that decides whether the block is
+   written to the config at all — spell that state out instead of leaving a bare
+   16px box to spot. */
+details > summary:has(input[type=checkbox][name$="_enabled"]) {
+  display: flex; align-items: center; gap: 8px; list-style: none;
+}
+details > summary:has(input[type=checkbox][name$="_enabled"])::-webkit-details-marker { display: none; }
+details > summary:has(input[type=checkbox][name$="_enabled"])::before {
+  content: '\25B8'; font-size: 14px; line-height: 1; color: var(--muted-foreground);
+}
+details[open] > summary:has(input[type=checkbox][name$="_enabled"])::before { content: '\25BE'; }
+details > summary:has(input[type=checkbox][name$="_enabled"])::after {
+  content: 'off — not saved'; margin-left: auto;
+  font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted-foreground);
+}
+details > summary:has(input[type=checkbox][name$="_enabled"]:checked)::after {
+  content: 'on'; border-color: var(--ok);
+  color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
 
 /* Docs side */
 .docs-side {

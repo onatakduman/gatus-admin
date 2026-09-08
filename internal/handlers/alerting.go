@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -317,12 +318,78 @@ func (h *Handlers) AlertingPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// A provider whose checkbox is off is dropped from the file. Say so out loud
+	// instead of reporting a clean save the operator's data did not survive.
+	if skipped := disabledButFilled(r); len(skipped) > 0 {
+		h.flashErr(r, w, "not saved because the provider is disabled: "+strings.Join(skipped, ", ")+" — tick the toggle in the provider header, then save again")
+	}
+
 	if err := configio.Save(h.path(configio.AlertingFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	h.flashOk(r, w, "alerting saved")
 	http.Redirect(w, r, "/admin/alerting", http.StatusFound)
+}
+
+// Fields the form always submits with a value — the enable checkbox, the
+// thresholds, and the number/select inputs that render with a default (port,
+// priority, severity, method). They say nothing about whether the operator
+// actually filled the provider in, so they don't count as data.
+var ignoredFieldSuffixes = []string{
+	"_enabled", "_failure_threshold", "_success_threshold", "_send_on_resolved",
+	"_port", "_priority", "_severity", "_method",
+}
+
+// providerPrefixes mirrors the blocks in AlertingPost. An unchecked checkbox is
+// not submitted at all, so the disabled providers can only be found by walking a
+// known list — keep this in sync when a provider is added above.
+var providerPrefixes = []string{
+	"ntfy", "slack", "discord", "telegram", "email", "pagerduty", "opsgenie",
+	"pushover", "gotify", "github", "gitea", "gitlab", "matrix", "line", "twilio",
+	"vonage", "plivo", "messagebird", "sendgrid", "awsses", "signal", "datadog",
+	"newrelic", "splunk", "squadcast", "ilert", "incidentio", "signl4",
+	"homeassistant", "ifttt", "clickup", "zulip", "mattermost", "googlechat",
+	"rocketchat", "n8n", "teams_workflows", "webex", "zapier", "custom",
+}
+
+// disabledButFilled lists providers that carry form data while their enable
+// checkbox is off — exactly the values AlertingPost silently discards.
+func disabledButFilled(r *http.Request) []string {
+	var out []string
+	for _, prefix := range providerPrefixes {
+		if enabled(r, prefix) {
+			continue
+		}
+		if providerHasData(r, prefix) {
+			out = append(out, prefix)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func providerHasData(r *http.Request, prefix string) bool {
+	for key, values := range r.Form {
+		if !strings.HasPrefix(key, prefix+"_") || ignoredField(key) {
+			continue
+		}
+		for _, v := range values {
+			if strings.TrimSpace(v) != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func ignoredField(key string) bool {
+	for _, suffix := range ignoredFieldSuffixes {
+		if strings.HasSuffix(key, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 func enabled(r *http.Request, prefix string) bool {
