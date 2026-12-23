@@ -59,17 +59,10 @@ func UnreadAlertingKeys(provider string, extra map[string]yaml.Node) []string {
 // the file itself only changes when the document is saved.
 func LoadAlerting(path string) (doc *FullAlertingFileDoc, moved []string, err error) {
 	doc = &FullAlertingFileDoc{}
-	// Rejects a document whose aliases refer to themselves or explode in size,
-	// which plainNode would follow without end.
-	var probe any
-	if err := Load(path, &probe); err != nil {
+	root, err := loadPlain(path)
+	if err != nil {
 		return nil, nil, err
 	}
-	var root yaml.Node
-	if err := Load(path, &root); err != nil || root.Kind == 0 {
-		return doc, nil, err
-	}
-	root = *plainNode(&root)
 	if alerting := mapValue(root.Content[0], "alerting"); alerting != nil {
 		moved = moveLegacyAlertingKeys(alerting)
 	}

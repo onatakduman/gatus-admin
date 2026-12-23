@@ -117,9 +117,10 @@ var docsHTML = map[string]template.HTML{
 <tr><td><code>interval</code></td><td>—</td><td>How often the whole suite runs. Default <code>10m</code>.</td></tr>
 <tr><td><code>timeout</code></td><td>—</td><td>Total suite timeout. Default <code>5m</code>.</td></tr>
 <tr><td><code>context</code></td><td>—</td><td>Initial values, accessible via <code>[CONTEXT].key</code>.</td></tr>
-<tr><td><code>endpoints</code></td><td>✓</td><td>Ordered steps. Add via Advanced YAML for now.</td></tr>
+<tr><td><code>endpoints</code></td><td>✓</td><td>Ordered steps, at least one. The form adds the first; add more via Advanced YAML.</td></tr>
 </tbody>
 </table>
+<p>Within a group, endpoints, external endpoints, suites and suite steps share one namespace: Gatus does not start when two of them have the same name. Case and most punctuation do not count.</p>
 <p><a href="https://gatus.io/docs/suites" target="_blank" rel="noopener">Full docs →</a></p>
 `),
 
@@ -255,7 +256,7 @@ var docsHTML = map[string]template.HTML{
 `),
 
 	"advanced": template.HTML(`
-<p>Direct YAML editor for every config file. Useful for fields the form-based tabs don't cover yet (e.g. suite endpoints, OAuth2 client config, IAP audience, advanced TLS).</p>
+<p>Direct YAML editor for every config file. Useful for fields the form-based tabs don't cover yet (e.g. further suite steps, OAuth2 client config, IAP audience, advanced TLS).</p>
 <p>Each file is validated as YAML before saving — invalid input is rejected.</p>
 <p><a href="https://gatus.io/docs" target="_blank" rel="noopener">Gatus docs →</a></p>
 `),

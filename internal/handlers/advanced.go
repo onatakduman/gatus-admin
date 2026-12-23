@@ -23,7 +23,7 @@ func (h *Handlers) AdvancedGet(w http.ResponseWriter, r *http.Request) {
 		}
 		files = append(files, fileInfo{Name: f, Size: len(content), Content: content})
 	}
-	h.render(w, r, "advanced.html", map[string]any{"Files": files})
+	h.render(w, r, "advanced.html", map[string]any{"Files": files, "Problems": h.problems()})
 }
 
 func (h *Handlers) AdvancedFileGet(w http.ResponseWriter, r *http.Request) {
@@ -40,6 +40,7 @@ func (h *Handlers) AdvancedFileGet(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, "advanced_edit.html", map[string]any{
 		"FileName": name,
 		"Content":  content,
+		"Problems": h.problems(),
 	})
 }
 

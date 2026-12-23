@@ -44,6 +44,8 @@ The admin panel exposes these sections, each mapped 1:1 to a Gatus config file:
 | Tab | Writes | What it manages |
 |---|---|---|
 | **Endpoints** | `endpoints.yaml` | HTTP / TCP / ICMP / DNS / SSH / starttls monitors, per-endpoint alerts, conditions, headers, timeouts. Bulk-add several URLs with shared settings in one form. |
+| **External Endpoints** | `external-endpoints.yaml` | Push-based monitors: your scripts report the status with a token. |
+| **Suites** | `suites.yaml` | Multi-step checks. The form creates a suite with its first step; further steps go in through Advanced YAML. |
 | **Alerting** | `alerting.yaml` | ntfy, Slack, Discord, Telegram, Email (SMTP), and custom webhook providers. Per-provider thresholds, send-on-resolved. |
 | **UI / Public Page** | `ui.yaml` | Gatus public page branding: title, header, logo URL, dashboard copy, custom CSS, favicons, sort/filter defaults, nav buttons. |
 | **Admin Brand** | `brand/admin.yaml` + `brand/assets/` | This admin panel's own branding — separate from the public page. Upload a square logo (sidebar), a full logo (login), favicon, and tweak colors / fonts. |
@@ -51,7 +53,14 @@ The admin panel exposes these sections, each mapped 1:1 to a Gatus config file:
 | **Maintenance** | `maintenance.yaml` | One global window, daily or on chosen weekdays. Gatus sends no alerts inside it. |
 | **Core** | `core.yaml` | Web server address/port, storage backend (memory/sqlite/postgres), concurrency, metrics. |
 | **Security** | `security.yaml` | Login for the public status page: basic auth or OIDC. |
+| **Tunneling** | `tunneling.yaml` | SSH tunnels that endpoints can use. |
 | **Advanced YAML** | every file | Raw editor for each config file, with YAML validation on save. |
+
+Within a group, Gatus does not accept the same name twice across endpoints, external endpoints, suites and suite steps. The forms refuse such a name, and the pages show a notice when the files already contain one.
+
+### Coming from a single `config.yaml`
+
+`gatus-admin -migrate` splits `config.yaml` in `CONFIG_DIR` into the files above and renames it to `config.yaml.bak`. Sections without a page of their own (`connectivity`, `remote`, ...) go to `core.yaml`. If one of the files already sets a section to something else, it changes nothing and names the section.
 
 After saving any change, click **Apply & Restart Gatus** to make Gatus reload.
 
@@ -88,9 +97,13 @@ Both services mount the same `./config/` volume. gatus-admin restarts the Gatus 
 ├── .env                      ← you create from example (gitignored)
 └── config/                   ← shared between gatus + gatus-admin
     ├── core.yaml
+    ├── security.yaml
     ├── ui.yaml
     ├── alerting.yaml
     ├── endpoints.yaml
+    ├── external-endpoints.yaml
+    ├── suites.yaml
+    ├── tunneling.yaml
     ├── announcements.yaml
     ├── maintenance.yaml
     └── brand/

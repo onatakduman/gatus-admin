@@ -5,7 +5,7 @@
   {{template "flashes" .}}
   {{template "docspanel" .}}
   <h1 class="page-title">Bulk Import Endpoints</h1>
-  <p class="page-subtitle">Paste a Gatus-native endpoint list in YAML. Duplicates (by name) are skipped.</p>
+  <p class="page-subtitle">Paste a Gatus-native endpoint list in YAML. Endpoints whose group and name are already taken, also by an external endpoint or a suite, are skipped.</p>
 
   <div class="section-card">
     <form method="post" action="/admin/endpoints/bulk">

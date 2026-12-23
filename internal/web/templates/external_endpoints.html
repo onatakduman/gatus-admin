@@ -7,6 +7,8 @@
   <h1 class="page-title">External Endpoints</h1>
   <p class="page-subtitle">Push-based monitors. Your systems POST status updates to Gatus instead of being polled.</p>
 
+  {{template "problems" .}}
+
   <div class="section-card">
     <div class="section-title">Add external endpoint</div>
     <form method="post" action="/admin/external-endpoints">

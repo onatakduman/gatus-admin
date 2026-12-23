@@ -11,10 +11,8 @@ import (
 	"github.com/onatakduman/gatus-admin/internal/configio"
 )
 
-const SecurityFile = "security.yaml"
-
 func (h *Handlers) SecurityGet(w http.ResponseWriter, r *http.Request) {
-	st, err := configio.LoadSecurity(h.path(SecurityFile), h.path(configio.CoreFile))
+	st, err := configio.LoadSecurity(h.path(configio.SecurityFile), h.path(configio.CoreFile))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -33,13 +31,13 @@ func (h *Handlers) SecurityPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	st, err := configio.LoadSecurity(h.path(SecurityFile), h.path(configio.CoreFile))
+	st, err := configio.LoadSecurity(h.path(configio.SecurityFile), h.path(configio.CoreFile))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	doc := &configio.SecurityFileDoc{}
-	if err := configio.Load(h.path(SecurityFile), doc); err != nil {
+	if err := configio.Load(h.path(configio.SecurityFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -68,7 +66,7 @@ func (h *Handlers) SecurityPost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := configio.Save(h.path(SecurityFile), doc); err != nil {
+	if err := configio.Save(h.path(configio.SecurityFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

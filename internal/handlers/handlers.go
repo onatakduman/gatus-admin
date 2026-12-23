@@ -75,6 +75,15 @@ func (h *Handlers) renderStatus(w http.ResponseWriter, r *http.Request, status i
 	}
 }
 
+// problems lists what keeps Gatus from starting, for the "problems" template.
+func (h *Handlers) problems() []string {
+	keys, err := configio.LoadKeys(h.ConfigDir)
+	if err != nil {
+		return []string{err.Error()}
+	}
+	return keys.Problems()
+}
+
 func (h *Handlers) flashErr(r *http.Request, w http.ResponseWriter, msg string) {
 	_ = h.Store.AddFlash(r, w, auth.FlashErrorKey, msg)
 }
