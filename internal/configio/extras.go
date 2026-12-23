@@ -16,11 +16,12 @@ type MaintenanceBlock struct {
 }
 
 type MWindow struct {
-	Name      string   `yaml:"name,omitempty"`
-	Start     string   `yaml:"start,omitempty"`
-	Duration  string   `yaml:"duration,omitempty"`
-	Recurring string   `yaml:"recurring,omitempty"`
-	Endpoints []string `yaml:"endpoints,omitempty"`
+	Name      string         `yaml:"name,omitempty"`
+	Start     string         `yaml:"start,omitempty"`
+	Duration  string         `yaml:"duration,omitempty"`
+	Recurring string         `yaml:"recurring,omitempty"`
+	Endpoints []string       `yaml:"endpoints,omitempty"`
+	Extra     map[string]any `yaml:",inline"`
 }
 
 // ── Security (basic + OIDC) ───────────────────────────────────────────────
@@ -113,16 +114,13 @@ type Suite struct {
 // names in wire protocol; they only serialise when non-zero.
 
 type EndpointDNS struct {
-	QueryType string `yaml:"query-type,omitempty"`
-	QueryName string `yaml:"query-name,omitempty"`
+	QueryType string         `yaml:"query-type,omitempty"`
+	QueryName string         `yaml:"query-name,omitempty"`
+	Extra     map[string]any `yaml:",inline"`
 }
 
 type EndpointSSH struct {
-	Username string `yaml:"username,omitempty"`
-	Password string `yaml:"password,omitempty"`
-}
-
-// Badge thresholds (5 millisecond values) — nested inside endpoint.ui.badge.
-type EndpointBadge struct {
-	ResponseTime []int `yaml:"response-time,omitempty"`
+	Username string         `yaml:"username,omitempty"`
+	Password string         `yaml:"password,omitempty"`
+	Extra    map[string]any `yaml:",inline"`
 }

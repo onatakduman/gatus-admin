@@ -134,9 +134,11 @@
           <td>{{.Interval}}</td>
           <td class="muted" style="font-size: 11px;">{{join .Conditions " · "}}</td>
           <td>
-            <a href="/admin/endpoints/{{.Name}}/edit" class="btn ghost" style="padding: 4px 10px; font-size: 11px;">Edit</a>
-            <form method="post" action="/admin/endpoints/{{.Name}}/delete" class="inline-form" onsubmit="return confirm('Delete {{.Name}}?');">
+            <a href="/admin/endpoints/edit?group={{.Group}}&amp;name={{.Name}}" class="btn ghost" style="padding: 4px 10px; font-size: 11px;">Edit</a>
+            <form method="post" action="/admin/endpoints/delete" class="inline-form" onsubmit="return confirm('Delete {{if .Group}}{{.Group}}/{{end}}{{.Name}}?');">
               {{$.CSRFField}}
+              <input type="hidden" name="group" value="{{.Group}}">
+              <input type="hidden" name="name" value="{{.Name}}">
               <button type="submit" class="btn danger" style="padding: 4px 10px; font-size: 11px;">Delete</button>
             </form>
           </td>

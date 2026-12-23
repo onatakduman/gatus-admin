@@ -72,7 +72,8 @@ Both services mount the same `./config/` volume. gatus-admin restarts the Gatus 
 
 - Password is a bcrypt hash (`cost=12`) supplied via `.env`.
 - Session cookie is `HttpOnly + Secure + SameSite=Strict` in production.
-- CSRF tokens on every POST.
+- CSRF token and origin check on every POST. The reverse proxy must terminate TLS and forward the original `Host` header (Caddy does by default; nginx needs `proxy_set_header Host $host;`), otherwise logging in fails with "origin invalid". For plain HTTP on your own machine set `DEV=1`.
+- Failed logins are limited to 5 per client and 50 in total every 15 minutes. The client address is taken from `X-Forwarded-For` only when the direct peer is on a private network. The total also applies to you, so an attacker with many addresses can keep the login page locked; open sessions keep working, and restarting the container resets the counters.
 - Uploaded logos are sanity-checked by content sniffing + extension and capped at 2 MB.
 - **The admin container mounts `/var/run/docker.sock`** so it can restart Gatus. This means compromise of the admin → host root. Use a strong password and keep the panel behind a reverse-proxy IP allowlist if it runs on a public server.
 - Brand color inputs are validated; `custom-css` fields are explicitly trusted (document, use with care).

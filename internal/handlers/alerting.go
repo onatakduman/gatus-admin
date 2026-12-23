@@ -23,7 +23,14 @@ func (h *Handlers) AlertingPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	doc := &configio.FullAlertingFileDoc{Alerting: configio.FullAlertingSettings{}}
+	doc := &configio.FullAlertingFileDoc{}
+	if err := configio.Load(h.path(configio.AlertingFile), doc); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	// The form decides about every provider it shows, so those start empty.
+	// The ones it does not show carry over from the file.
+	doc.Alerting = configio.FullAlertingSettings{Extra: doc.Alerting.Extra}
 
 	s := &doc.Alerting
 

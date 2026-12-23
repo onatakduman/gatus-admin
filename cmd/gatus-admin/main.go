@@ -53,21 +53,42 @@ func main() {
 		Tpl:            tpl,
 		Store:          store,
 		PasswordHash:   passwordHash,
+		LoginLimiter:   auth.NewLoginLimiter(),
 		Dev:            dev,
 		StatusURL:      statusURL,
 		BrandStore:     brand.Store{RootDir: configDir},
 	}
 
+	r := newRouter(h, []byte(secretKey), dev)
+
+	addr := ":8000"
+	log.Printf("admin listening on %s (dev=%v configDir=%s)", addr, dev, configDir)
+	if err := http.ListenAndServe(addr, r); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// newRouter wires the middleware and routes. It is separate from main so tests
+// can drive the same stack a browser talks to.
+func newRouter(h *handlers.Handlers, secretKey []byte, dev bool) http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.RealIP)
+	r.Use(auth.ClientIP)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
 
 	csrfOpts := []csrf.Option{csrf.Path("/admin")}
 	if dev {
 		csrfOpts = append(csrfOpts, csrf.Secure(false))
+		// csrf compares the Origin header with https://<Host> unless told that
+		// the request is plain HTTP. Outside DEV a proxy terminates TLS, so
+		// https is what the browser sees even though this hop is not encrypted.
+		r.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				next.ServeHTTP(w, csrf.PlaintextHTTPRequest(r))
+			})
+		})
 	}
-	csrfMw := csrf.Protect([]byte(secretKey), csrfOpts...)
+	csrfMw := csrf.Protect(secretKey, csrfOpts...)
 
 	r.Route("/admin", func(r chi.Router) {
 		r.Use(csrfMw)
@@ -87,9 +108,9 @@ func main() {
 
 			r.Get("/endpoints", h.EndpointsList)
 			r.Post("/endpoints", h.EndpointCreate)
-			r.Get("/endpoints/{name}/edit", h.EndpointEdit)
-			r.Post("/endpoints/{name}", h.EndpointUpdate)
-			r.Post("/endpoints/{name}/delete", h.EndpointDelete)
+			r.Get("/endpoints/edit", h.EndpointEdit)
+			r.Post("/endpoints/edit", h.EndpointUpdate)
+			r.Post("/endpoints/delete", h.EndpointDelete)
 			r.Get("/endpoints/bulk", h.EndpointsBulkGet)
 			r.Post("/endpoints/bulk", h.EndpointsBulkPost)
 
@@ -140,11 +161,7 @@ func main() {
 		http.Redirect(w, r, "/admin", http.StatusFound)
 	})
 
-	addr := ":8000"
-	log.Printf("admin listening on %s (dev=%v configDir=%s)", addr, dev, configDir)
-	if err := http.ListenAndServe(addr, r); err != nil {
-		log.Fatal(err)
-	}
+	return r
 }
 
 func envOrDefault(key, def string) string {

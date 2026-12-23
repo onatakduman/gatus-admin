@@ -1,18 +1,18 @@
-FROM golang:1.25-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/admin ./cmd/gatus-admin
 
-FROM golang:1.25-alpine AS dev
+FROM golang:1.26-alpine AS dev
 WORKDIR /src
 RUN apk add --no-cache docker-cli
 RUN go install github.com/air-verse/air@latest
 EXPOSE 8000
 CMD ["air", "-c", ".air.toml"]
 
-FROM golang:1.25-alpine AS hashpw-build
+FROM golang:1.26-alpine AS hashpw-build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

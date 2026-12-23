@@ -1,5 +1,9 @@
 package configio
 
+// The Extra fields below collect every YAML key the struct does not name, so a
+// file that uses a Gatus option this panel has no form for survives being
+// loaded and saved.
+
 type Endpoint struct {
 	Enabled            *bool             `yaml:"enabled,omitempty"`
 	Name               string            `yaml:"name"`
@@ -18,6 +22,7 @@ type Endpoint struct {
 	SSH                *EndpointSSH      `yaml:"ssh,omitempty"`
 	ExtraLabels        map[string]string `yaml:"extra-labels,omitempty"`
 	MaintenanceWindows []MWindow         `yaml:"maintenance-windows,omitempty"`
+	Extra              map[string]any    `yaml:",inline"`
 }
 
 type Alert struct {
@@ -28,6 +33,7 @@ type Alert struct {
 	SuccessThreshold        int    `yaml:"success-threshold,omitempty"`
 	SendOnResolved          *bool  `yaml:"send-on-resolved,omitempty"`
 	MinimumReminderInterval string `yaml:"minimum-reminder-interval,omitempty"`
+	Extra                   map[string]any `yaml:",inline"`
 }
 
 type ClientOpts struct {
@@ -41,6 +47,7 @@ type ClientOpts struct {
 	OAuth2               *OAuth2Config  `yaml:"oauth2,omitempty"`
 	IdentityAwareProxy   *IAPConfig     `yaml:"identity-aware-proxy,omitempty"`
 	TLS                  *TLSConfig     `yaml:"tls,omitempty"`
+	Extra                map[string]any `yaml:",inline"`
 }
 
 type OAuth2Config struct {
@@ -68,11 +75,13 @@ type EndpointUI struct {
 	HideErrors                  bool           `yaml:"hide-errors,omitempty"`
 	DontResolveFailedConditions bool           `yaml:"dont-resolve-failed-conditions,omitempty"`
 	ResolveSuccessfulConditions bool           `yaml:"resolve-successful-conditions,omitempty"`
-	Badge                       *EndpointBadge `yaml:"badge,omitempty"`
+	Badge                       any            `yaml:"badge,omitempty"`
+	Extra                       map[string]any `yaml:",inline"`
 }
 
 type EndpointsFileDoc struct {
-	Endpoints []Endpoint `yaml:"endpoints"`
+	Endpoints []Endpoint     `yaml:"endpoints"`
+	Extra     map[string]any `yaml:",inline"`
 }
 
 type UIFileDoc struct {

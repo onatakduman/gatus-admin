@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/go-chi/chi/v5"
 	"gopkg.in/yaml.v3"
 
 	"github.com/onatakduman/gatus-admin/internal/configio"
@@ -95,7 +95,7 @@ func parseSharedEndpointFields(r *http.Request) configio.Endpoint {
 	if len(labels) > 0 {
 		e.ExtraLabels = labels
 	}
-	e.Alerts = parseAlerts(r)
+	e.Alerts = parseAlerts(r, nil)
 
 	// Client options
 	timeout := strings.TrimSpace(r.FormValue("client_timeout"))
@@ -178,6 +178,18 @@ func buildAlertRows(alerts []configio.Alert, blanks int) []alertRow {
 	return rows
 }
 
+// endpointMethods are the HTTP methods the edit form offers.
+var endpointMethods = []string{"GET", "POST", "PUT", "DELETE", "HEAD"}
+
+// methodsFor adds the endpoint's own method when it is not one we offer, so
+// that saving does not reset it to the default.
+func methodsFor(current string) []string {
+	if current == "" || slices.Contains(endpointMethods, current) {
+		return endpointMethods
+	}
+	return append([]string{current}, endpointMethods...)
+}
+
 func typesFor(current string) []string {
 	if current == "" {
 		return alertTypes
@@ -195,7 +207,12 @@ func typesFor(current string) []string {
 // parseAlerts reads the indexed alert rows (alert_0_type, alert_0_description,
 // …). Rows are indexed rather than posted as parallel arrays because unchecked
 // checkboxes are not submitted at all, which would shift every later row.
-func parseAlerts(r *http.Request) []configio.Alert {
+//
+// old holds the alerts the rows were rendered from. A row that still has the
+// same type keeps what the form cannot express: keys without a field, and an
+// explicit true/false, which differs from a missing key once the provider
+// defines a default-alert.
+func parseAlerts(r *http.Request, old []configio.Alert) []configio.Alert {
 	var alerts []configio.Alert
 	for i := 0; i < maxAlertRows; i++ {
 		prefix := fmt.Sprintf("alert_%d_", i)
@@ -203,7 +220,12 @@ func parseAlerts(r *http.Request) []configio.Alert {
 		if alertType == "" {
 			continue
 		}
+		var prev configio.Alert
+		if i < len(old) && old[i].Type == alertType {
+			prev = old[i]
+		}
 		a := configio.Alert{
+			Extra:                   prev.Extra,
 			Type:                    alertType,
 			Description:             strings.TrimSpace(r.FormValue(prefix + "description")),
 			MinimumReminderInterval: strings.TrimSpace(r.FormValue(prefix + "minimum_reminder_interval")),
@@ -214,15 +236,13 @@ func parseAlerts(r *http.Request) []configio.Alert {
 		if v, err := strconv.Atoi(strings.TrimSpace(r.FormValue(prefix + "success_threshold"))); err == nil {
 			a.SuccessThreshold = v
 		}
-		if r.FormValue(prefix+"send_on_resolved") == "on" {
-			t := true
-			a.SendOnResolved = &t
+		if on := r.FormValue(prefix+"send_on_resolved") == "on"; on || prev.SendOnResolved != nil {
+			a.SendOnResolved = &on
 		}
 		// Gatus treats a missing `enabled` as true, so only an explicit opt-out
 		// needs writing — that keeps the YAML free of redundant `enabled: true`.
-		if r.FormValue(prefix+"enabled") != "on" {
-			f := false
-			a.Enabled = &f
+		if on := r.FormValue(prefix+"enabled") == "on"; !on || prev.Enabled != nil {
+			a.Enabled = &on
 		}
 		alerts = append(alerts, a)
 	}
@@ -237,6 +257,48 @@ func parseEndpointForm(r *http.Request) (configio.Endpoint, error) {
 	e.Name = strings.TrimSpace(r.FormValue("name"))
 	e.URL = strings.TrimSpace(r.FormValue("url"))
 	return e, nil
+}
+
+// applyEditForm returns old with the fields the edit form shows replaced by what
+// was posted. Everything else on the endpoint is left alone.
+func applyEditForm(r *http.Request, old configio.Endpoint) (configio.Endpoint, error) {
+	posted, err := parseEndpointForm(r)
+	if err != nil {
+		return old, err
+	}
+	e := old
+	e.Name = posted.Name
+	e.Group = posted.Group
+	e.URL = posted.URL
+	e.Method = posted.Method
+	e.Body = posted.Body
+	e.Interval = posted.Interval
+	e.Conditions = posted.Conditions
+	e.Headers = posted.Headers
+	e.Alerts = parseAlerts(r, old.Alerts)
+	return e, nil
+}
+
+// findEndpoint returns the index of the endpoint with this exact group and
+// name, or -1. The name alone is not enough: Gatus allows it once per group.
+func findEndpoint(endpoints []configio.Endpoint, group, name string) int {
+	for i, e := range endpoints {
+		if e.Group == group && e.Name == name {
+			return i
+		}
+	}
+	return -1
+}
+
+func endpointLabel(group, name string) string {
+	if group == "" {
+		return name
+	}
+	return group + "/" + name
+}
+
+func editURL(group, name string) string {
+	return "/admin/endpoints/edit?" + url.Values{"group": {group}, "name": {name}}.Encode()
 }
 
 func deriveNameFromURL(rawURL string) string {
@@ -266,7 +328,7 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	existing := map[string]bool{}
 	for _, ep := range doc.Endpoints {
-		existing[ep.Name] = true
+		existing[configio.EndpointKey(ep.Group, ep.Name)] = true
 	}
 
 	added, skipped, empty := 0, 0, 0
@@ -291,10 +353,11 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 			skipped++
 			continue
 		}
-		if existing[name] {
+		key := configio.EndpointKey(shared.Group, name)
+		if existing[key] {
 			skipped++
 			if firstErr == "" {
-				firstErr = "duplicate name skipped: " + name
+				firstErr = "duplicate skipped: " + endpointLabel(shared.Group, name)
 			}
 			continue
 		}
@@ -302,7 +365,7 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 		ep.Name = name
 		ep.URL = u
 		doc.Endpoints = append(doc.Endpoints, ep)
-		existing[name] = true
+		existing[key] = true
 		added++
 	}
 
@@ -334,29 +397,25 @@ func ifStr(cond bool, s string) string {
 }
 
 func (h *Handlers) EndpointEdit(w http.ResponseWriter, r *http.Request) {
-	name := chi.URLParam(r, "name")
+	q := r.URL.Query()
 	doc, err := h.loadEndpoints()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	var found *configio.Endpoint
-	for i := range doc.Endpoints {
-		if doc.Endpoints[i].Name == name {
-			found = &doc.Endpoints[i]
-			break
-		}
-	}
-	if found == nil {
+	idx := findEndpoint(doc.Endpoints, q.Get("group"), q.Get("name"))
+	if idx == -1 {
 		http.NotFound(w, r)
 		return
 	}
+	found := &doc.Endpoints[idx]
 	headerLines := []string{}
 	for k, v := range found.Headers {
 		headerLines = append(headerLines, k+": "+v)
 	}
 	h.render(w, r, "endpoint_edit.html", map[string]any{
 		"Endpoint":         found,
+		"Methods":          methodsFor(found.Method),
 		"AlertRows":        buildAlertRows(found.Alerts, 2),
 		"ConditionsJoined": strings.Join(found.Conditions, "\n"),
 		"HeadersJoined":    strings.Join(headerLines, "\n"),
@@ -364,56 +423,62 @@ func (h *Handlers) EndpointEdit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) EndpointUpdate(w http.ResponseWriter, r *http.Request) {
-	name := chi.URLParam(r, "name")
-	newE, err := parseEndpointForm(r)
-	if err != nil {
+	if err := r.ParseForm(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	group, name := r.PostFormValue("original_group"), r.PostFormValue("original_name")
 	doc, err := h.loadEndpoints()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	idx := -1
-	for i, e := range doc.Endpoints {
-		if e.Name == name {
-			idx = i
-			break
-		}
-	}
+	idx := findEndpoint(doc.Endpoints, group, name)
 	if idx == -1 {
 		http.NotFound(w, r)
 		return
 	}
-	doc.Endpoints[idx] = newE
+	updated, err := applyEditForm(r, doc.Endpoints[idx])
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	// Gatus refuses to start when two endpoints share a key.
+	key := configio.EndpointKey(updated.Group, updated.Name)
+	for i, e := range doc.Endpoints {
+		if i != idx && configio.EndpointKey(e.Group, e.Name) == key {
+			h.flashErr(r, w, "not saved: "+endpointLabel(e.Group, e.Name)+" already exists")
+			http.Redirect(w, r, editURL(group, name), http.StatusFound)
+			return
+		}
+	}
+	doc.Endpoints[idx] = updated
 	if err := h.saveEndpoints(doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	h.flashOk(r, w, "endpoint updated: "+newE.Name)
+	h.flashOk(r, w, "endpoint updated: "+endpointLabel(updated.Group, updated.Name))
 	http.Redirect(w, r, "/admin/endpoints", http.StatusFound)
 }
 
 func (h *Handlers) EndpointDelete(w http.ResponseWriter, r *http.Request) {
-	name := chi.URLParam(r, "name")
+	group, name := r.PostFormValue("group"), r.PostFormValue("name")
 	doc, err := h.loadEndpoints()
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	out := doc.Endpoints[:0]
-	for _, e := range doc.Endpoints {
-		if e.Name != name {
-			out = append(out, e)
-		}
+	idx := findEndpoint(doc.Endpoints, group, name)
+	if idx == -1 {
+		http.NotFound(w, r)
+		return
 	}
-	doc.Endpoints = out
+	doc.Endpoints = append(doc.Endpoints[:idx], doc.Endpoints[idx+1:]...)
 	if err := h.saveEndpoints(doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	h.flashOk(r, w, "endpoint deleted: "+name)
+	h.flashOk(r, w, "endpoint deleted: "+endpointLabel(group, name))
 	http.Redirect(w, r, "/admin/endpoints", http.StatusFound)
 }
 
@@ -459,7 +524,7 @@ func (h *Handlers) EndpointsBulkPost(w http.ResponseWriter, r *http.Request) {
 	}
 	existing := map[string]bool{}
 	for _, e := range doc.Endpoints {
-		existing[e.Name] = true
+		existing[configio.EndpointKey(e.Group, e.Name)] = true
 	}
 	added, skipped := 0, 0
 	for _, e := range parsed {
@@ -467,12 +532,13 @@ func (h *Handlers) EndpointsBulkPost(w http.ResponseWriter, r *http.Request) {
 			skipped++
 			continue
 		}
-		if existing[e.Name] {
+		key := configio.EndpointKey(e.Group, e.Name)
+		if existing[key] {
 			skipped++
 			continue
 		}
 		doc.Endpoints = append(doc.Endpoints, e)
-		existing[e.Name] = true
+		existing[key] = true
 		added++
 	}
 	if err := h.saveEndpoints(doc); err != nil {
