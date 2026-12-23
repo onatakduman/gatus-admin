@@ -8,11 +8,9 @@ import (
 	"github.com/onatakduman/gatus-admin/internal/configio"
 )
 
-const TunnelingFile = "tunneling.yaml"
-
 func (h *Handlers) TunnelingGet(w http.ResponseWriter, r *http.Request) {
 	doc := &configio.TunnelingFileDoc{}
-	if err := configio.Load(h.path(TunnelingFile), doc); err != nil {
+	if err := configio.Load(h.path(configio.TunnelingFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -57,7 +55,7 @@ func (h *Handlers) TunnelingPost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	doc := &configio.TunnelingFileDoc{Tunneling: out}
-	if err := configio.Save(h.path(TunnelingFile), doc); err != nil {
+	if err := configio.Save(h.path(configio.TunnelingFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

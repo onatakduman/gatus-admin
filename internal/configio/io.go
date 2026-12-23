@@ -9,15 +9,24 @@ import (
 )
 
 const (
-	CoreFile          = "core.yaml"
-	UIFile            = "ui.yaml"
-	AlertingFile      = "alerting.yaml"
-	EndpointsFile     = "endpoints.yaml"
-	AnnouncementsFile = "announcements.yaml"
-	MaintenanceFile   = "maintenance.yaml"
+	CoreFile              = "core.yaml"
+	SecurityFile          = "security.yaml"
+	UIFile                = "ui.yaml"
+	AlertingFile          = "alerting.yaml"
+	EndpointsFile         = "endpoints.yaml"
+	ExternalEndpointsFile = "external-endpoints.yaml"
+	SuitesFile            = "suites.yaml"
+	TunnelingFile         = "tunneling.yaml"
+	AnnouncementsFile     = "announcements.yaml"
+	MaintenanceFile       = "maintenance.yaml"
 )
 
-var AllFiles = []string{CoreFile, UIFile, AlertingFile, EndpointsFile, AnnouncementsFile, MaintenanceFile}
+// AllFiles are the config files this panel writes, in the order Advanced YAML
+// shows them.
+var AllFiles = []string{
+	CoreFile, SecurityFile, UIFile, AlertingFile, EndpointsFile, ExternalEndpointsFile,
+	SuitesFile, TunnelingFile, AnnouncementsFile, MaintenanceFile,
+}
 
 func Load(path string, v any) error {
 	data, err := os.ReadFile(path)
@@ -31,6 +40,36 @@ func Load(path string, v any) error {
 		return nil
 	}
 	return yaml.Unmarshal(data, v)
+}
+
+// loadPlain reads a file with its aliases and merge keys written out, so its
+// parts can be moved or saved on their own. The result is always a document
+// that holds a mapping, an empty one if there is nothing in the file.
+func loadPlain(path string) (*yaml.Node, error) {
+	// Rejects a document whose aliases refer to themselves or explode in size,
+	// which plainNode would follow without end.
+	var probe map[string]any
+	if err := Load(path, &probe); err != nil {
+		return nil, err
+	}
+	var root yaml.Node
+	if err := Load(path, &root); err != nil {
+		return nil, err
+	}
+	if root.Kind == 0 || root.Content[0].Kind != yaml.MappingNode {
+		return &yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode}}}, nil
+	}
+	return plainNode(&root), nil
+}
+
+// LoadPlain is Load for documents that keep parts as yaml.Node: an alias in one
+// of them would otherwise point to an anchor that is not saved.
+func LoadPlain(path string, v any) error {
+	root, err := loadPlain(path)
+	if err != nil {
+		return err
+	}
+	return root.Decode(v)
 }
 
 func Save(path string, v any) error {

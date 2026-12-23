@@ -47,7 +47,25 @@ func (h *Handlers) EndpointsList(w http.ResponseWriter, r *http.Request) {
 		"Endpoints": doc.Endpoints,
 		"Groups":    groupList,
 		"AlertRows": buildAlertRows(nil, 2),
+		"Problems":  h.problems(),
 	})
+}
+
+// checkKey fails when Gatus already uses the key of group and name for something
+// else. It would not start with both.
+func (h *Handlers) checkKey(group, name string) error {
+	keys, err := configio.LoadKeys(h.ConfigDir)
+	if err != nil {
+		return err
+	}
+	return keyTaken(keys, group, name)
+}
+
+func keyTaken(keys configio.Keys, group, name string) error {
+	if other, ok := keys.Find(group, name); ok {
+		return fmt.Errorf("%s has the same key in Gatus as %s, which already exists", endpointLabel(group, name), other)
+	}
+	return nil
 }
 
 func parseSharedEndpointFields(r *http.Request) configio.Endpoint {
@@ -326,9 +344,11 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	existing := map[string]bool{}
-	for _, ep := range doc.Endpoints {
-		existing[configio.EndpointKey(ep.Group, ep.Name)] = true
+	keys, err := configio.LoadKeys(h.ConfigDir)
+	if err != nil {
+		h.flashErr(r, w, "no endpoints added ("+err.Error()+")")
+		http.Redirect(w, r, "/admin/endpoints", http.StatusFound)
+		return
 	}
 
 	added, skipped, empty := 0, 0, 0
@@ -353,11 +373,10 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 			skipped++
 			continue
 		}
-		key := configio.EndpointKey(shared.Group, name)
-		if existing[key] {
+		if err := keyTaken(keys, shared.Group, name); err != nil {
 			skipped++
 			if firstErr == "" {
-				firstErr = "duplicate skipped: " + endpointLabel(shared.Group, name)
+				firstErr = err.Error()
 			}
 			continue
 		}
@@ -365,7 +384,7 @@ func (h *Handlers) EndpointCreate(w http.ResponseWriter, r *http.Request) {
 		ep.Name = name
 		ep.URL = u
 		doc.Endpoints = append(doc.Endpoints, ep)
-		existing[key] = true
+		keys = append(keys, configio.Keyed{Kind: configio.KindEndpoint, Group: ep.Group, Name: ep.Name})
 		added++
 	}
 
@@ -443,14 +462,14 @@ func (h *Handlers) EndpointUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	// Gatus refuses to start when two endpoints share a key.
-	key := configio.EndpointKey(updated.Group, updated.Name)
-	for i, e := range doc.Endpoints {
-		if i != idx && configio.EndpointKey(e.Group, e.Name) == key {
-			h.flashErr(r, w, "not saved: "+endpointLabel(e.Group, e.Name)+" already exists")
-			http.Redirect(w, r, editURL(group, name), http.StatusFound)
-			return
-		}
+	keys, err := configio.LoadKeys(h.ConfigDir)
+	if err == nil {
+		err = keyTaken(keys.WithoutEndpoint(group, name), updated.Group, updated.Name)
+	}
+	if err != nil {
+		h.flashErr(r, w, "not saved: "+err.Error())
+		http.Redirect(w, r, editURL(group, name), http.StatusFound)
+		return
 	}
 	doc.Endpoints[idx] = updated
 	if err := h.saveEndpoints(doc); err != nil {
@@ -522,30 +541,38 @@ func (h *Handlers) EndpointsBulkPost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	existing := map[string]bool{}
-	for _, e := range doc.Endpoints {
-		existing[configio.EndpointKey(e.Group, e.Name)] = true
+	keys, err := configio.LoadKeys(h.ConfigDir)
+	if err != nil {
+		h.flashErr(r, w, "nothing imported: "+err.Error())
+		http.Redirect(w, r, "/admin/endpoints/bulk", http.StatusFound)
+		return
 	}
 	added, skipped := 0, 0
+	var firstErr string
 	for _, e := range parsed {
 		if e.Name == "" || e.URL == "" {
 			skipped++
+			if firstErr == "" {
+				firstErr = "an endpoint needs a name and a url"
+			}
 			continue
 		}
-		key := configio.EndpointKey(e.Group, e.Name)
-		if existing[key] {
+		if err := keyTaken(keys, e.Group, e.Name); err != nil {
 			skipped++
+			if firstErr == "" {
+				firstErr = err.Error()
+			}
 			continue
 		}
 		doc.Endpoints = append(doc.Endpoints, e)
-		existing[key] = true
+		keys = append(keys, configio.Keyed{Kind: configio.KindEndpoint, Group: e.Group, Name: e.Name})
 		added++
 	}
 	if err := h.saveEndpoints(doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	h.flashOk(r, w, "imported "+itoa(added)+", skipped "+itoa(skipped))
+	h.flashOk(r, w, "imported "+itoa(added)+", skipped "+itoa(skipped)+ifStr(firstErr != "", " ("+firstErr+")"))
 	http.Redirect(w, r, "/admin/endpoints", http.StatusFound)
 }
 

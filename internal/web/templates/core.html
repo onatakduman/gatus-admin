@@ -25,7 +25,7 @@
           <select name="storage_type">
             <option value=""></option>
             {{$t := ""}}{{if .Core.Storage}}{{$t = .Core.Storage.Type}}{{end}}
-            {{range $s := (list "memory" "sqlite" "postgres")}}<option {{if eq $t $s}}selected{{end}}>{{$s}}</option>{{end}}
+            {{range $s := .StorageTypes}}<option {{if eq $t $s}}selected{{end}}>{{$s}}</option>{{end}}
           </select>
         </div>
         <div class="field"><label>Path</label><input type="text" name="storage_path" value="{{if .Core.Storage}}{{.Core.Storage.Path}}{{end}}"></div>

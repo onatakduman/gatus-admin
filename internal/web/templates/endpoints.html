@@ -7,6 +7,8 @@
   <h1 class="page-title">Endpoints</h1>
   <p class="page-subtitle">Monitored services. Add, edit, or delete endpoints. Changes require Apply to take effect.</p>
 
+  {{template "problems" .}}
+
   <div class="toolbar">
     <span class="muted">{{len .Endpoints}} endpoint(s)</span>
   </div>

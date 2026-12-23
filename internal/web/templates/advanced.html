@@ -7,6 +7,8 @@
   <h1 class="page-title">Advanced YAML</h1>
   <p class="page-subtitle">Edit all raw config files in one place. Each file is saved independently. Invalid YAML is rejected.</p>
 
+  {{template "problems" .}}
+
   {{range .Files}}
   <div class="section-card">
     <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">

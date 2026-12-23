@@ -8,16 +8,15 @@ import (
 	"github.com/onatakduman/gatus-admin/internal/configio"
 )
 
-const ExternalEndpointsFile = "external-endpoints.yaml"
-
 func (h *Handlers) ExternalList(w http.ResponseWriter, r *http.Request) {
 	doc := &configio.ExternalEndpointsFileDoc{}
-	if err := configio.Load(h.path(ExternalEndpointsFile), doc); err != nil {
+	if err := configio.Load(h.path(configio.ExternalEndpointsFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	h.render(w, r, "external_endpoints.html", map[string]any{
 		"Endpoints": doc.ExternalEndpoints,
+		"Problems":  h.problems(),
 	})
 }
 
@@ -34,17 +33,15 @@ func (h *Handlers) ExternalCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc := &configio.ExternalEndpointsFileDoc{}
-	if err := configio.Load(h.path(ExternalEndpointsFile), doc); err != nil {
+	if err := configio.Load(h.path(configio.ExternalEndpointsFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	group := strings.TrimSpace(r.FormValue("group"))
-	for _, e := range doc.ExternalEndpoints {
-		if e.Key() == configio.EndpointKey(group, name) {
-			h.flashErr(r, w, "not added: "+endpointLabel(e.Group, e.Name)+" already exists")
-			http.Redirect(w, r, "/admin/external-endpoints", http.StatusFound)
-			return
-		}
+	if err := h.checkKey(group, name); err != nil {
+		h.flashErr(r, w, "not added: "+err.Error())
+		http.Redirect(w, r, "/admin/external-endpoints", http.StatusFound)
+		return
 	}
 	ee := configio.ExternalEndpoint{
 		Name:  name,
@@ -55,7 +52,7 @@ func (h *Handlers) ExternalCreate(w http.ResponseWriter, r *http.Request) {
 		ee.Heartbeat = &configio.Heartbeat{Interval: hb}
 	}
 	doc.ExternalEndpoints = append(doc.ExternalEndpoints, ee)
-	if err := configio.Save(h.path(ExternalEndpointsFile), doc); err != nil {
+	if err := configio.Save(h.path(configio.ExternalEndpointsFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -70,7 +67,7 @@ func (h *Handlers) ExternalDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	group, name := r.FormValue("group"), r.FormValue("name")
 	doc := &configio.ExternalEndpointsFileDoc{}
-	if err := configio.Load(h.path(ExternalEndpointsFile), doc); err != nil {
+	if err := configio.Load(h.path(configio.ExternalEndpointsFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -82,7 +79,7 @@ func (h *Handlers) ExternalDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc.ExternalEndpoints = slices.Delete(doc.ExternalEndpoints, idx, idx+1)
-	if err := configio.Save(h.path(ExternalEndpointsFile), doc); err != nil {
+	if err := configio.Save(h.path(configio.ExternalEndpointsFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

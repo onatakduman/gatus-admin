@@ -72,7 +72,7 @@ type legacyBasic struct {
 
 // LoadSecurity reads the security section. Gatus merges every file in the
 // config directory, and besides security.yaml the section can be in core.yaml:
-// that is where migrating a config.yaml puts it.
+// that is where earlier versions put it when migrating a config.yaml.
 func LoadSecurity(securityPath, corePath string) (*SecurityState, error) {
 	st := &SecurityState{}
 	var legacy []legacySecurity

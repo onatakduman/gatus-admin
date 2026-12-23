@@ -235,6 +235,7 @@ var Tooltips = map[string]string{
 	"suite.interval": "How often the suite runs. Default 10m.",
 	"suite.timeout":  "Total suite timeout. Default 5m.",
 	"suite.context":  "Key-value map available to all endpoints as [CONTEXT].key.",
+	"suite.step":     "Shares its namespace with endpoints, external endpoints and suites in the same group, so the name must differ from all of them.",
 
 	// External endpoints
 	"external-endpoint.name":      "Unique within its group.",

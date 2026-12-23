@@ -188,24 +188,21 @@ type Announcement struct {
 }
 
 type CoreFileDoc struct {
-	Web         *WebSettings     `yaml:"web,omitempty"`
-	Storage     *StorageSettings `yaml:"storage,omitempty"`
-	// Edited on the Security page; only carried along here.
-	Security    any              `yaml:"security,omitempty"`
-	Metrics     *bool            `yaml:"metrics,omitempty"`
-	Concurrency int              `yaml:"concurrency,omitempty"`
+	Web         *WebSettings         `yaml:"web,omitempty"`
+	Storage     *StorageSettings     `yaml:"storage,omitempty"`
+	Metrics     *bool                `yaml:"metrics,omitempty"`
+	Concurrency int                  `yaml:"concurrency,omitempty"`
+	Extra       map[string]yaml.Node `yaml:",inline"`
 }
 
 type WebSettings struct {
-	Address        string `yaml:"address,omitempty"`
-	Port           int    `yaml:"port,omitempty"`
-	ReadBufferSize int    `yaml:"read-buffer-size,omitempty"`
+	Address string               `yaml:"address,omitempty"`
+	Port    int                  `yaml:"port,omitempty"`
+	Extra   map[string]yaml.Node `yaml:",inline"`
 }
 
 type StorageSettings struct {
-	Type                    string `yaml:"type,omitempty"`
-	Path                    string `yaml:"path,omitempty"`
-	Caching                 *bool  `yaml:"caching,omitempty"`
-	MaximumNumberOfResults  int    `yaml:"maximum-number-of-results,omitempty"`
-	MaximumNumberOfEvents   int    `yaml:"maximum-number-of-events,omitempty"`
+	Type  string               `yaml:"type,omitempty"`
+	Path  string               `yaml:"path,omitempty"`
+	Extra map[string]yaml.Node `yaml:",inline"`
 }

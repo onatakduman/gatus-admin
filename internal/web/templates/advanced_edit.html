@@ -6,6 +6,8 @@
   <h1 class="page-title">{{.FileName}}</h1>
   <p class="page-subtitle">Raw YAML editor. Save validates the YAML syntax.</p>
 
+  {{template "problems" .}}
+
   <form method="post" action="/admin/advanced/{{.FileName}}">
     {{.CSRFField}}
     <div class="section-card">
