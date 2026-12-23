@@ -7,6 +7,13 @@
   <h1 class="page-title">Alerting</h1>
   <p class="page-subtitle">Notification providers. Enable the ones you use; disabled providers are not written to the config file.</p>
 
+  {{if .Moved}}
+  <div class="flash err">
+    An earlier version saved these settings under keys Gatus does not read, so they have had no effect. They are filled in under the right keys below: check them, then save.
+    <ul>{{range .Moved}}<li><code>{{.}}</code></li>{{end}}</ul>
+  </div>
+  {{end}}
+
   <form method="post" action="/admin/alerting">
     {{.CSRFField}}
 
@@ -14,17 +21,16 @@
     <details {{if .Alerting.Ntfy}}open{{end}}>
       <summary><input type="checkbox" name="ntfy_enabled" {{if .Alerting.Ntfy}}checked{{end}}> ntfy</summary>
       {{with .Alerting.Ntfy}}
-      {{$url := .ServerURL}}{{if not $url}}{{$url = .URL}}{{end}}
       <div class="row">
-        <div class="field"><label>Server URL {{tooltip "alerting.ntfy.server-url"}}</label><input type="text" name="ntfy_server_url" value="{{$url}}"></div>
+        <div class="field"><label>Server URL {{tooltip "alerting.ntfy.url"}}</label><input type="text" name="ntfy_server_url" value="{{.URL}}" placeholder="https://ntfy.sh"></div>
         <div class="field"><label>Topic {{tooltip "alerting.ntfy.topic"}}</label><input type="text" name="ntfy_topic" value="{{.Topic}}"></div>
       </div>
       <div class="row">
         <div class="field"><label>Token {{tooltip "alerting.ntfy.token"}}</label><input type="text" name="ntfy_token" value="{{.Token}}"></div>
-        <div class="field"><label>Priority {{tooltip "alerting.ntfy.priority"}}</label><input type="number" name="ntfy_priority" value="{{.Priority}}"></div>
+        <div class="field"><label>Priority {{tooltip "alerting.ntfy.priority"}}</label><input type="number" name="ntfy_priority" value="{{if .Priority}}{{.Priority}}{{end}}" placeholder="3"></div>
       </div>
       <div class="field"><label>Click URL {{tooltip "alerting.ntfy.click"}}</label><input type="text" name="ntfy_click" value="{{.Click}}"></div>
-      {{template "thresholds" dict "Prefix" "ntfy" "DA" .DefaultAlert}}
+      {{template "thresholds" dict "Prefix" "ntfy" "Cfg" .}}
       {{else}}
       <div class="row">
         <div class="field"><label>Server URL</label><input type="text" name="ntfy_server_url" placeholder="https://ntfy.sh"></div>
@@ -35,7 +41,7 @@
         <div class="field"><label>Priority</label><input type="number" name="ntfy_priority" value="3"></div>
       </div>
       <div class="field"><label>Click URL</label><input type="text" name="ntfy_click"></div>
-      {{template "thresholds" dict "Prefix" "ntfy" "DA" nil}}
+      {{template "thresholds" dict "Prefix" "ntfy" "Cfg" nil}}
       {{end}}
     </details>
 
@@ -43,11 +49,8 @@
     <details {{if .Alerting.Slack}}open{{end}}>
       <summary><input type="checkbox" name="slack_enabled" {{if .Alerting.Slack}}checked{{end}}> Slack</summary>
       <div class="field"><label>Webhook URL {{tooltip "alerting.slack.webhook-url"}}</label><input type="text" name="slack_webhook_url" value="{{if .Alerting.Slack}}{{.Alerting.Slack.WebhookURL}}{{end}}"></div>
-      <div class="row">
-        <div class="field"><label>Channel override</label><input type="text" name="slack_channel" value="{{if .Alerting.Slack}}{{.Alerting.Slack.Channel}}{{end}}"></div>
-        <div class="field"><label>Bot name</label><input type="text" name="slack_bot_name" value="{{if .Alerting.Slack}}{{.Alerting.Slack.BotName}}{{end}}"></div>
-      </div>
-      {{template "thresholds" dict "Prefix" "slack" "DA" (daOf .Alerting.Slack)}}
+      <div class="field"><label>Title</label><input type="text" name="slack_title" value="{{if .Alerting.Slack}}{{.Alerting.Slack.Title}}{{end}}"></div>
+      {{template "thresholds" dict "Prefix" "slack" "Cfg" .Alerting.Slack}}
     </details>
 
     {{/* ── Discord ──────────────────────────────────────────────────────── */}}
@@ -56,7 +59,7 @@
       <div class="field"><label>Webhook URL {{tooltip "alerting.discord.webhook-url"}}</label><input type="text" name="discord_webhook_url" value="{{if .Alerting.Discord}}{{.Alerting.Discord.WebhookURL}}{{end}}"></div>
       <div class="field"><label>Title</label><input type="text" name="discord_title" value="{{if .Alerting.Discord}}{{.Alerting.Discord.Title}}{{end}}"></div>
       <div class="field"><label>Message prefix (for pings)</label><input type="text" name="discord_message" value="{{if .Alerting.Discord}}{{.Alerting.Discord.MessageContent}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "discord" "DA" (daOf .Alerting.Discord)}}
+      {{template "thresholds" dict "Prefix" "discord" "Cfg" .Alerting.Discord}}
     </details>
 
     {{/* ── Telegram ─────────────────────────────────────────────────────── */}}
@@ -66,7 +69,7 @@
         <div class="field"><label>Bot token {{tooltip "alerting.telegram.token"}}</label><input type="text" name="telegram_token" value="{{if .Alerting.Telegram}}{{.Alerting.Telegram.Token}}{{end}}"></div>
         <div class="field"><label>Chat/channel ID {{tooltip "alerting.telegram.chat-id"}}</label><input type="text" name="telegram_id" value="{{if .Alerting.Telegram}}{{.Alerting.Telegram.ID}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "telegram" "DA" (daOf .Alerting.Telegram)}}
+      {{template "thresholds" dict "Prefix" "telegram" "Cfg" .Alerting.Telegram}}
     </details>
 
     {{/* ── Email ────────────────────────────────────────────────────────── */}}
@@ -84,20 +87,14 @@
         <div class="field"><label>Username {{tooltip "alerting.email.username"}}</label><input type="text" name="email_username" value="{{if .Alerting.Email}}{{.Alerting.Email.Username}}{{end}}"></div>
         <div class="field"><label>Password {{tooltip "alerting.email.password"}}</label><input type="password" name="email_password" value="{{if .Alerting.Email}}{{.Alerting.Email.Password}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "email" "DA" (daOf .Alerting.Email)}}
+      {{template "thresholds" dict "Prefix" "email" "Cfg" .Alerting.Email}}
     </details>
 
     {{/* ── PagerDuty / Opsgenie / Pushover ────────────────────────────── */}}
     <details {{if .Alerting.PagerDuty}}open{{end}}>
       <summary><input type="checkbox" name="pagerduty_enabled" {{if .Alerting.PagerDuty}}checked{{end}}> PagerDuty</summary>
       <div class="field"><label>Integration key {{tooltip "alerting.pagerduty.integration-key"}}</label><input type="text" name="pagerduty_integration_key" value="{{if .Alerting.PagerDuty}}{{.Alerting.PagerDuty.IntegrationKey}}{{end}}"></div>
-      <div class="field"><label>Severity {{tooltip "alerting.pagerduty.severity"}}</label>
-        <select name="pagerduty_severity">
-          {{$s := ""}}{{if .Alerting.PagerDuty}}{{$s = .Alerting.PagerDuty.Severity}}{{end}}
-          {{range $v := (list "" "critical" "error" "warning" "info")}}<option {{if eq $s $v}}selected{{end}}>{{$v}}</option>{{end}}
-        </select>
-      </div>
-      {{template "thresholds" dict "Prefix" "pagerduty" "DA" (daOf .Alerting.PagerDuty)}}
+      {{template "thresholds" dict "Prefix" "pagerduty" "Cfg" .Alerting.PagerDuty}}
     </details>
 
     <details {{if .Alerting.Opsgenie}}open{{end}}>
@@ -107,7 +104,7 @@
         <div class="field"><label>Priority {{tooltip "alerting.opsgenie.priority"}}</label><input type="text" name="opsgenie_priority" value="{{if .Alerting.Opsgenie}}{{.Alerting.Opsgenie.Priority}}{{end}}" placeholder="P3"></div>
         <div class="field"><label>Tags (comma-separated)</label><input type="text" name="opsgenie_tags" value="{{if .Alerting.Opsgenie}}{{join .Alerting.Opsgenie.Tags ", "}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "opsgenie" "DA" (daOf .Alerting.Opsgenie)}}
+      {{template "thresholds" dict "Prefix" "opsgenie" "Cfg" .Alerting.Opsgenie}}
     </details>
 
     <details {{if .Alerting.Pushover}}open{{end}}>
@@ -117,7 +114,7 @@
         <div class="field"><label>User key {{tooltip "alerting.pushover.user-key"}}</label><input type="text" name="pushover_user_key" value="{{if .Alerting.Pushover}}{{.Alerting.Pushover.UserKey}}{{end}}"></div>
       </div>
       <div class="field"><label>Priority {{tooltip "alerting.pushover.priority"}}</label><input type="number" name="pushover_priority" value="{{if .Alerting.Pushover}}{{.Alerting.Pushover.Priority}}{{else}}0{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "pushover" "DA" (daOf .Alerting.Pushover)}}
+      {{template "thresholds" dict "Prefix" "pushover" "Cfg" .Alerting.Pushover}}
     </details>
 
     <details {{if .Alerting.Gotify}}open{{end}}>
@@ -127,10 +124,10 @@
         <div class="field"><label>Token {{tooltip "alerting.gotify.token"}}</label><input type="text" name="gotify_token" value="{{if .Alerting.Gotify}}{{.Alerting.Gotify.Token}}{{end}}"></div>
       </div>
       <div class="row">
-        <div class="field"><label>Priority {{tooltip "alerting.gotify.priority"}}</label><input type="number" name="gotify_priority" value="{{if .Alerting.Gotify}}{{.Alerting.Gotify.Priority}}{{else}}5{{end}}"></div>
+        <div class="field"><label>Priority {{tooltip "alerting.gotify.priority"}}</label><input type="number" name="gotify_priority" value="{{if .Alerting.Gotify}}{{with .Alerting.Gotify.Priority}}{{.}}{{end}}{{else}}5{{end}}" placeholder="5"></div>
         <div class="field"><label>Title</label><input type="text" name="gotify_title" value="{{if .Alerting.Gotify}}{{.Alerting.Gotify.Title}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "gotify" "DA" (daOf .Alerting.Gotify)}}
+      {{template "thresholds" dict "Prefix" "gotify" "Cfg" .Alerting.Gotify}}
     </details>
 
     {{/* ── Issue trackers ──────────────────────────────────────────────── */}}
@@ -138,14 +135,14 @@
       <summary><input type="checkbox" name="github_enabled" {{if .Alerting.GitHub}}checked{{end}}> GitHub Issues</summary>
       <div class="field"><label>Repository URL</label><input type="text" name="github_repository_url" value="{{if .Alerting.GitHub}}{{.Alerting.GitHub.RepositoryURL}}{{end}}" placeholder="https://github.com/user/repo"></div>
       <div class="field"><label>Token {{tooltip "alerting.github.token"}}</label><input type="text" name="github_token" value="{{if .Alerting.GitHub}}{{.Alerting.GitHub.Token}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "github" "DA" (daOf .Alerting.GitHub)}}
+      {{template "thresholds" dict "Prefix" "github" "Cfg" .Alerting.GitHub}}
     </details>
 
     <details {{if .Alerting.Gitea}}open{{end}}>
       <summary><input type="checkbox" name="gitea_enabled" {{if .Alerting.Gitea}}checked{{end}}> Gitea Issues</summary>
       <div class="field"><label>Repository URL</label><input type="text" name="gitea_repository_url" value="{{if .Alerting.Gitea}}{{.Alerting.Gitea.RepositoryURL}}{{end}}"></div>
       <div class="field"><label>Token</label><input type="text" name="gitea_token" value="{{if .Alerting.Gitea}}{{.Alerting.Gitea.Token}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "gitea" "DA" (daOf .Alerting.Gitea)}}
+      {{template "thresholds" dict "Prefix" "gitea" "Cfg" .Alerting.Gitea}}
     </details>
 
     <details {{if .Alerting.GitLab}}open{{end}}>
@@ -155,45 +152,41 @@
         <div class="field"><label>Authorization key {{tooltip "alerting.gitlab.authorization-key"}}</label><input type="text" name="gitlab_auth_key" value="{{if .Alerting.GitLab}}{{.Alerting.GitLab.AuthorizationKey}}{{end}}"></div>
         <div class="field"><label>Severity</label><input type="text" name="gitlab_severity" value="{{if .Alerting.GitLab}}{{.Alerting.GitLab.Severity}}{{end}}" placeholder="high"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "gitlab" "DA" (daOf .Alerting.GitLab)}}
+      {{template "thresholds" dict "Prefix" "gitlab" "Cfg" .Alerting.GitLab}}
     </details>
 
     {{/* ── Chat apps ───────────────────────────────────────────────────── */}}
     <details {{if .Alerting.Matrix}}open{{end}}>
       <summary><input type="checkbox" name="matrix_enabled" {{if .Alerting.Matrix}}checked{{end}}> Matrix</summary>
-      <div class="field"><label>Homeserver URL {{tooltip "alerting.matrix.homeserver-url"}}</label><input type="text" name="matrix_homeserver_url" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.HomeserverURL}}{{end}}"></div>
+      <div class="field"><label>Server URL {{tooltip "alerting.matrix.server-url"}}</label><input type="text" name="matrix_homeserver_url" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.ServerURL}}{{end}}" placeholder="https://matrix-client.matrix.org"></div>
       <div class="row">
-        <div class="field"><label>User ID {{tooltip "alerting.matrix.user-id"}}</label><input type="text" name="matrix_user_id" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.UserID}}{{end}}" placeholder="@alice:matrix.org"></div>
-        <div class="field"><label>Password {{tooltip "alerting.matrix.password"}}</label><input type="password" name="matrix_password" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.Password}}{{end}}"></div>
+        <div class="field"><label>Access token {{tooltip "alerting.matrix.access-token"}}</label><input type="text" name="matrix_access_token" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.AccessToken}}{{end}}"></div>
+        <div class="field"><label>Internal room ID {{tooltip "alerting.matrix.internal-room-id"}}</label><input type="text" name="matrix_room_id" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.InternalRoomID}}{{end}}" placeholder="!abc:matrix.org"></div>
       </div>
-      <div class="row">
-        <div class="field"><label>Room ID {{tooltip "alerting.matrix.room-id"}}</label><input type="text" name="matrix_room_id" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.RoomID}}{{end}}"></div>
-        <div class="field"><label>Message type</label><input type="text" name="matrix_msgtype" value="{{if .Alerting.Matrix}}{{.Alerting.Matrix.MsgType}}{{end}}" placeholder="m.text"></div>
-      </div>
-      {{template "thresholds" dict "Prefix" "matrix" "DA" (daOf .Alerting.Matrix)}}
+      {{template "thresholds" dict "Prefix" "matrix" "Cfg" .Alerting.Matrix}}
     </details>
 
     <details {{if .Alerting.Line}}open{{end}}>
       <summary><input type="checkbox" name="line_enabled" {{if .Alerting.Line}}checked{{end}}> LINE</summary>
       <div class="row">
-        <div class="field"><label>Token {{tooltip "alerting.line.token"}}</label><input type="text" name="line_token" value="{{if .Alerting.Line}}{{.Alerting.Line.Token}}{{end}}"></div>
-        <div class="field"><label>User ID {{tooltip "alerting.line.user-id"}}</label><input type="text" name="line_user_id" value="{{if .Alerting.Line}}{{.Alerting.Line.UserID}}{{end}}"></div>
+        <div class="field"><label>Channel access token {{tooltip "alerting.line.channel-access-token"}}</label><input type="text" name="line_token" value="{{if .Alerting.Line}}{{.Alerting.Line.ChannelAccessToken}}{{end}}"></div>
+        <div class="field"><label>User IDs (comma-separated) {{tooltip "alerting.line.user-ids"}}</label><input type="text" name="line_user_ids" value="{{if .Alerting.Line}}{{join .Alerting.Line.UserIDs ", "}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "line" "DA" (daOf .Alerting.Line)}}
+      {{template "thresholds" dict "Prefix" "line" "Cfg" .Alerting.Line}}
     </details>
 
     <details {{if .Alerting.Zulip}}open{{end}}>
       <summary><input type="checkbox" name="zulip_enabled" {{if .Alerting.Zulip}}checked{{end}}> Zulip</summary>
       <div class="row">
-        <div class="field"><label>API URL {{tooltip "alerting.zulip.api-url"}}</label><input type="text" name="zulip_api_url" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.APIURL}}{{end}}"></div>
-        <div class="field"><label>API Key {{tooltip "alerting.zulip.api-key"}}</label><input type="text" name="zulip_api_key" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.APIKey}}{{end}}"></div>
+        <div class="field"><label>Domain {{tooltip "alerting.zulip.domain"}}</label><input type="text" name="zulip_domain" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.Domain}}{{end}}" placeholder="example.zulipchat.com"></div>
+        <div class="field"><label>Channel ID {{tooltip "alerting.zulip.channel-id"}}</label><input type="text" name="zulip_channel_id" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.ChannelID}}{{end}}"></div>
       </div>
       <div class="row">
-        <div class="field"><label>Bot name {{tooltip "alerting.zulip.bot-name"}}</label><input type="text" name="zulip_bot_name" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.BotName}}{{end}}"></div>
-        <div class="field"><label>Organization</label><input type="text" name="zulip_organization" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.Organization}}{{end}}"></div>
+        <div class="field"><label>Bot email {{tooltip "alerting.zulip.bot-email"}}</label><input type="text" name="zulip_bot_email" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.BotEmail}}{{end}}"></div>
+        <div class="field"><label>Bot API key {{tooltip "alerting.zulip.bot-api-key"}}</label><input type="text" name="zulip_bot_api_key" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.BotAPIKey}}{{end}}"></div>
       </div>
-      <div class="field"><label>To {{tooltip "alerting.zulip.to"}}</label><input type="text" name="zulip_to" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.To}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "zulip" "DA" (daOf .Alerting.Zulip)}}
+      <div class="field"><label>Topic {{tooltip "alerting.zulip.topic"}}</label><input type="text" name="zulip_topic" value="{{if .Alerting.Zulip}}{{.Alerting.Zulip.Topic}}{{end}}" placeholder="Gatus"></div>
+      {{template "thresholds" dict "Prefix" "zulip" "Cfg" .Alerting.Zulip}}
     </details>
 
     {{/* ── Webhook-only providers (simple URL) ─────────────────────────── */}}
@@ -209,7 +202,7 @@
       <details {{if $p.Cfg}}open{{end}}>
         <summary><input type="checkbox" name="{{$p.Key}}_enabled" {{if $p.Cfg}}checked{{end}}> {{$p.Label}}</summary>
         <div class="field"><label>Webhook URL</label><input type="text" name="{{$p.Key}}_webhook_url" value="{{if $p.Cfg}}{{$p.Cfg.WebhookURL}}{{end}}"></div>
-        {{template "thresholds" dict "Prefix" $p.Key "DA" (daOfGeneric $p.Cfg)}}
+        {{template "thresholds" dict "Prefix" $p.Key "Cfg" $p.Cfg}}
       </details>
     {{end}}
 
@@ -217,14 +210,14 @@
     <details {{if .Alerting.Twilio}}open{{end}}>
       <summary><input type="checkbox" name="twilio_enabled" {{if .Alerting.Twilio}}checked{{end}}> Twilio (SMS)</summary>
       <div class="row">
-        <div class="field"><label>Account SID {{tooltip "alerting.twilio.account-sid"}}</label><input type="text" name="twilio_account_sid" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.AccountSID}}{{end}}"></div>
-        <div class="field"><label>Auth token {{tooltip "alerting.twilio.auth-token"}}</label><input type="text" name="twilio_auth_token" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.AuthToken}}{{end}}"></div>
+        <div class="field"><label>Account SID {{tooltip "alerting.twilio.sid"}}</label><input type="text" name="twilio_account_sid" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.SID}}{{end}}"></div>
+        <div class="field"><label>Auth token {{tooltip "alerting.twilio.token"}}</label><input type="text" name="twilio_auth_token" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.Token}}{{end}}"></div>
       </div>
       <div class="row">
         <div class="field"><label>From {{tooltip "alerting.twilio.from"}}</label><input type="text" name="twilio_from" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.From}}{{end}}"></div>
         <div class="field"><label>To {{tooltip "alerting.twilio.to"}}</label><input type="text" name="twilio_to" value="{{if .Alerting.Twilio}}{{.Alerting.Twilio.To}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "twilio" "DA" (daOf .Alerting.Twilio)}}
+      {{template "thresholds" dict "Prefix" "twilio" "Cfg" .Alerting.Twilio}}
     </details>
 
     <details {{if .Alerting.Vonage}}open{{end}}>
@@ -235,9 +228,9 @@
       </div>
       <div class="row">
         <div class="field"><label>From</label><input type="text" name="vonage_from" value="{{if .Alerting.Vonage}}{{.Alerting.Vonage.From}}{{end}}"></div>
-        <div class="field"><label>To</label><input type="text" name="vonage_to" value="{{if .Alerting.Vonage}}{{.Alerting.Vonage.To}}{{end}}"></div>
+        <div class="field"><label>To (comma-separated)</label><input type="text" name="vonage_to" value="{{if .Alerting.Vonage}}{{join .Alerting.Vonage.To ", "}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "vonage" "DA" (daOf .Alerting.Vonage)}}
+      {{template "thresholds" dict "Prefix" "vonage" "Cfg" .Alerting.Vonage}}
     </details>
 
     <details {{if .Alerting.Plivo}}open{{end}}>
@@ -248,9 +241,9 @@
       </div>
       <div class="row">
         <div class="field"><label>From</label><input type="text" name="plivo_from" value="{{if .Alerting.Plivo}}{{.Alerting.Plivo.From}}{{end}}"></div>
-        <div class="field"><label>To</label><input type="text" name="plivo_to" value="{{if .Alerting.Plivo}}{{.Alerting.Plivo.To}}{{end}}"></div>
+        <div class="field"><label>To (comma-separated)</label><input type="text" name="plivo_to" value="{{if .Alerting.Plivo}}{{join .Alerting.Plivo.To ", "}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "plivo" "DA" (daOf .Alerting.Plivo)}}
+      {{template "thresholds" dict "Prefix" "plivo" "Cfg" .Alerting.Plivo}}
     </details>
 
     <details {{if .Alerting.Messagebird}}open{{end}}>
@@ -260,7 +253,7 @@
         <div class="field"><label>Originator {{tooltip "alerting.messagebird.originator"}}</label><input type="text" name="messagebird_originator" value="{{if .Alerting.Messagebird}}{{.Alerting.Messagebird.Originator}}{{end}}"></div>
       </div>
       <div class="field"><label>Recipients (comma-separated) {{tooltip "alerting.messagebird.recipients"}}</label><input type="text" name="messagebird_recipients" value="{{if .Alerting.Messagebird}}{{.Alerting.Messagebird.Recipients}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "messagebird" "DA" (daOf .Alerting.Messagebird)}}
+      {{template "thresholds" dict "Prefix" "messagebird" "Cfg" .Alerting.Messagebird}}
     </details>
 
     <details {{if .Alerting.SendGrid}}open{{end}}>
@@ -270,7 +263,7 @@
         <div class="field"><label>From</label><input type="email" name="sendgrid_from" value="{{if .Alerting.SendGrid}}{{.Alerting.SendGrid.From}}{{end}}"></div>
         <div class="field"><label>To</label><input type="text" name="sendgrid_to" value="{{if .Alerting.SendGrid}}{{.Alerting.SendGrid.To}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "sendgrid" "DA" (daOf .Alerting.SendGrid)}}
+      {{template "thresholds" dict "Prefix" "sendgrid" "Cfg" .Alerting.SendGrid}}
     </details>
 
     <details {{if .Alerting.AwsSES}}open{{end}}>
@@ -284,7 +277,7 @@
         <div class="field"><label>From</label><input type="email" name="awsses_from" value="{{if .Alerting.AwsSES}}{{.Alerting.AwsSES.From}}{{end}}"></div>
       </div>
       <div class="field"><label>To</label><input type="text" name="awsses_to" value="{{if .Alerting.AwsSES}}{{.Alerting.AwsSES.To}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "awsses" "DA" (daOf .Alerting.AwsSES)}}
+      {{template "thresholds" dict "Prefix" "awsses" "Cfg" .Alerting.AwsSES}}
     </details>
 
     <details {{if .Alerting.Signal}}open{{end}}>
@@ -293,8 +286,8 @@
         <div class="field"><label>Number {{tooltip "alerting.signal.number"}}</label><input type="text" name="signal_number" value="{{if .Alerting.Signal}}{{.Alerting.Signal.Number}}{{end}}"></div>
         <div class="field"><label>Recipients {{tooltip "alerting.signal.recipients"}}</label><input type="text" name="signal_recipients" value="{{if .Alerting.Signal}}{{join .Alerting.Signal.Recipients ", "}}{{end}}" placeholder="+1234, +5678"></div>
       </div>
-      <div class="field"><label>API URL {{tooltip "alerting.signal.url"}}</label><input type="text" name="signal_url" value="{{if .Alerting.Signal}}{{.Alerting.Signal.URL}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "signal" "DA" (daOf .Alerting.Signal)}}
+      <div class="field"><label>API URL {{tooltip "alerting.signal.api-url"}}</label><input type="text" name="signal_url" value="{{if .Alerting.Signal}}{{.Alerting.Signal.APIURL}}{{end}}"></div>
+      {{template "thresholds" dict "Prefix" "signal" "Cfg" .Alerting.Signal}}
     </details>
 
     {{/* ── Observability / incident platforms ───────────────────────── */}}
@@ -305,16 +298,16 @@
         <div class="field"><label>Site {{tooltip "alerting.datadog.site"}}</label><input type="text" name="datadog_site" value="{{if .Alerting.Datadog}}{{.Alerting.Datadog.Site}}{{end}}" placeholder="datadoghq.com"></div>
       </div>
       <div class="field"><label>Tags (comma-separated)</label><input type="text" name="datadog_tags" value="{{if .Alerting.Datadog}}{{join .Alerting.Datadog.Tags ", "}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "datadog" "DA" (daOf .Alerting.Datadog)}}
+      {{template "thresholds" dict "Prefix" "datadog" "Cfg" .Alerting.Datadog}}
     </details>
 
     <details {{if .Alerting.NewRelic}}open{{end}}>
       <summary><input type="checkbox" name="newrelic_enabled" {{if .Alerting.NewRelic}}checked{{end}}> New Relic</summary>
       <div class="row">
-        <div class="field"><label>API key {{tooltip "alerting.newrelic.api-key"}}</label><input type="text" name="newrelic_api_key" value="{{if .Alerting.NewRelic}}{{.Alerting.NewRelic.APIKey}}{{end}}"></div>
+        <div class="field"><label>Insert key {{tooltip "alerting.newrelic.insert-key"}}</label><input type="text" name="newrelic_insert_key" value="{{if .Alerting.NewRelic}}{{.Alerting.NewRelic.InsertKey}}{{end}}"></div>
         <div class="field"><label>Account ID {{tooltip "alerting.newrelic.account-id"}}</label><input type="text" name="newrelic_account_id" value="{{if .Alerting.NewRelic}}{{.Alerting.NewRelic.AccountID}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "newrelic" "DA" (daOf .Alerting.NewRelic)}}
+      {{template "thresholds" dict "Prefix" "newrelic" "Cfg" .Alerting.NewRelic}}
     </details>
 
     <details {{if .Alerting.Splunk}}open{{end}}>
@@ -327,37 +320,34 @@
         <div class="field"><label>Source</label><input type="text" name="splunk_source" value="{{if .Alerting.Splunk}}{{.Alerting.Splunk.Source}}{{end}}"></div>
         <div class="field"><label>Source type</label><input type="text" name="splunk_source_type" value="{{if .Alerting.Splunk}}{{.Alerting.Splunk.SourceType}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "splunk" "DA" (daOf .Alerting.Splunk)}}
+      {{template "thresholds" dict "Prefix" "splunk" "Cfg" .Alerting.Splunk}}
     </details>
 
     <details {{if .Alerting.Squadcast}}open{{end}}>
       <summary><input type="checkbox" name="squadcast_enabled" {{if .Alerting.Squadcast}}checked{{end}}> Squadcast</summary>
-      <div class="row">
-        <div class="field"><label>Webhook URL {{tooltip "alerting.squadcast.webhook-url"}}</label><input type="text" name="squadcast_webhook_url" value="{{if .Alerting.Squadcast}}{{.Alerting.Squadcast.WebhookURL}}{{end}}"></div>
-        <div class="field"><label>Routing key {{tooltip "alerting.squadcast.routing-key"}}</label><input type="text" name="squadcast_routing_key" value="{{if .Alerting.Squadcast}}{{.Alerting.Squadcast.RoutingKey}}{{end}}"></div>
-      </div>
-      {{template "thresholds" dict "Prefix" "squadcast" "DA" (daOf .Alerting.Squadcast)}}
+      <div class="field"><label>Webhook URL {{tooltip "alerting.squadcast.webhook-url"}}</label><input type="text" name="squadcast_webhook_url" value="{{if .Alerting.Squadcast}}{{.Alerting.Squadcast.WebhookURL}}{{end}}"></div>
+      {{template "thresholds" dict "Prefix" "squadcast" "Cfg" .Alerting.Squadcast}}
     </details>
 
     <details {{if .Alerting.Ilert}}open{{end}}>
       <summary><input type="checkbox" name="ilert_enabled" {{if .Alerting.Ilert}}checked{{end}}> ilert</summary>
-      <div class="row">
-        <div class="field"><label>API key {{tooltip "alerting.ilert.api-key"}}</label><input type="text" name="ilert_api_key" value="{{if .Alerting.Ilert}}{{.Alerting.Ilert.APIKey}}{{end}}"></div>
-        <div class="field"><label>Incident key {{tooltip "alerting.ilert.incident-key"}}</label><input type="text" name="ilert_incident_key" value="{{if .Alerting.Ilert}}{{.Alerting.Ilert.IncidentKey}}{{end}}"></div>
-      </div>
-      {{template "thresholds" dict "Prefix" "ilert" "DA" (daOf .Alerting.Ilert)}}
+      <div class="field"><label>Integration key {{tooltip "alerting.ilert.integration-key"}}</label><input type="text" name="ilert_integration_key" value="{{if .Alerting.Ilert}}{{.Alerting.Ilert.IntegrationKey}}{{end}}"></div>
+      {{template "thresholds" dict "Prefix" "ilert" "Cfg" .Alerting.Ilert}}
     </details>
 
     <details {{if .Alerting.IncidentIO}}open{{end}}>
       <summary><input type="checkbox" name="incidentio_enabled" {{if .Alerting.IncidentIO}}checked{{end}}> incident.io</summary>
-      <div class="field"><label>Routing key {{tooltip "alerting.incident-io.routing-key"}}</label><input type="text" name="incidentio_routing_key" value="{{if .Alerting.IncidentIO}}{{.Alerting.IncidentIO.RoutingKey}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "incidentio" "DA" (daOf .Alerting.IncidentIO)}}
+      <div class="row">
+        <div class="field"><label>Alert source URL {{tooltip "alerting.incident-io.url"}}</label><input type="text" name="incidentio_url" value="{{if .Alerting.IncidentIO}}{{.Alerting.IncidentIO.URL}}{{end}}" placeholder="https://api.incident.io/v2/alert_events/http/..."></div>
+        <div class="field"><label>Auth token {{tooltip "alerting.incident-io.auth-token"}}</label><input type="text" name="incidentio_auth_token" value="{{if .Alerting.IncidentIO}}{{.Alerting.IncidentIO.AuthToken}}{{end}}"></div>
+      </div>
+      {{template "thresholds" dict "Prefix" "incidentio" "Cfg" .Alerting.IncidentIO}}
     </details>
 
     <details {{if .Alerting.Signl4}}open{{end}}>
       <summary><input type="checkbox" name="signl4_enabled" {{if .Alerting.Signl4}}checked{{end}}> SIGNL4</summary>
       <div class="field"><label>Team secret {{tooltip "alerting.signl4.team-secret"}}</label><input type="text" name="signl4_team_secret" value="{{if .Alerting.Signl4}}{{.Alerting.Signl4.TeamSecret}}{{end}}"></div>
-      {{template "thresholds" dict "Prefix" "signl4" "DA" (daOf .Alerting.Signl4)}}
+      {{template "thresholds" dict "Prefix" "signl4" "Cfg" .Alerting.Signl4}}
     </details>
 
     <details {{if .Alerting.HomeAssistant}}open{{end}}>
@@ -366,7 +356,7 @@
         <div class="field"><label>URL {{tooltip "alerting.homeassistant.url"}}</label><input type="text" name="homeassistant_url" value="{{if .Alerting.HomeAssistant}}{{.Alerting.HomeAssistant.URL}}{{end}}"></div>
         <div class="field"><label>Token {{tooltip "alerting.homeassistant.token"}}</label><input type="text" name="homeassistant_token" value="{{if .Alerting.HomeAssistant}}{{.Alerting.HomeAssistant.Token}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "homeassistant" "DA" (daOf .Alerting.HomeAssistant)}}
+      {{template "thresholds" dict "Prefix" "homeassistant" "Cfg" .Alerting.HomeAssistant}}
     </details>
 
     <details {{if .Alerting.IFTTT}}open{{end}}>
@@ -375,7 +365,7 @@
         <div class="field"><label>Webhook key {{tooltip "alerting.ifttt.webhook-key"}}</label><input type="text" name="ifttt_webhook_key" value="{{if .Alerting.IFTTT}}{{.Alerting.IFTTT.WebhookKey}}{{end}}"></div>
         <div class="field"><label>Event name {{tooltip "alerting.ifttt.event-name"}}</label><input type="text" name="ifttt_event_name" value="{{if .Alerting.IFTTT}}{{.Alerting.IFTTT.EventName}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "ifttt" "DA" (daOf .Alerting.IFTTT)}}
+      {{template "thresholds" dict "Prefix" "ifttt" "Cfg" .Alerting.IFTTT}}
     </details>
 
     <details {{if .Alerting.Clickup}}open{{end}}>
@@ -384,7 +374,7 @@
         <div class="field"><label>List ID {{tooltip "alerting.clickup.list-id"}}</label><input type="text" name="clickup_list_id" value="{{if .Alerting.Clickup}}{{.Alerting.Clickup.ListID}}{{end}}"></div>
         <div class="field"><label>Token {{tooltip "alerting.clickup.token"}}</label><input type="text" name="clickup_token" value="{{if .Alerting.Clickup}}{{.Alerting.Clickup.Token}}{{end}}"></div>
       </div>
-      {{template "thresholds" dict "Prefix" "clickup" "DA" (daOf .Alerting.Clickup)}}
+      {{template "thresholds" dict "Prefix" "clickup" "Cfg" .Alerting.Clickup}}
     </details>
 
     {{/* ── Custom webhook ──────────────────────────────────────────────── */}}
@@ -394,13 +384,16 @@
         <div class="field"><label>URL {{tooltip "alerting.custom.url"}}</label><input type="text" name="custom_url" value="{{if .Alerting.Custom}}{{.Alerting.Custom.URL}}{{end}}"></div>
         <div class="field"><label>Method {{tooltip "alerting.custom.method"}}</label>
           <select name="custom_method">
-            {{$m := "POST"}}{{if .Alerting.Custom}}{{if .Alerting.Custom.Method}}{{$m = .Alerting.Custom.Method}}{{end}}{{end}}
-            {{range $v := (list "POST" "GET" "PUT" "PATCH" "DELETE")}}<option {{if eq $m $v}}selected{{end}}>{{$v}}</option>{{end}}
+            {{/* Gatus sends GET when no method is set, so an unset one is not shown as POST. */}}
+            {{$m := "POST"}}{{if .Alerting.Custom}}{{$m = .Alerting.Custom.Method}}{{end}}
+            {{$known := false}}
+            {{range $v := (list "POST" "GET" "PUT" "PATCH" "DELETE")}}{{if eq $m $v}}{{$known = true}}{{end}}<option {{if eq $m $v}}selected{{end}}>{{$v}}</option>{{end}}
+            {{if not $known}}<option value="{{$m}}" selected>{{if $m}}{{$m}}{{else}}not set (GET){{end}}</option>{{end}}
           </select>
         </div>
       </div>
       <div class="field"><label>Body template {{tooltip "alerting.custom.body"}}</label><textarea name="custom_body">{{if .Alerting.Custom}}{{.Alerting.Custom.Body}}{{end}}</textarea></div>
-      {{template "thresholds" dict "Prefix" "custom" "DA" (daOf .Alerting.Custom)}}
+      {{template "thresholds" dict "Prefix" "custom" "Cfg" .Alerting.Custom}}
     </details>
 
     <div style="margin-top: 20px;">
@@ -415,10 +408,11 @@
 </body></html>
 
 {{define "thresholds"}}
-{{$prefix := .Prefix}}{{$da := .DA}}
+{{$prefix := .Prefix}}{{$da := daOf .Cfg}}
 <div class="row" style="margin-top: 12px;">
-  <div class="field"><label>Failure threshold {{tooltip "alert.failure-threshold"}}</label><input type="number" name="{{$prefix}}_failure_threshold" value="{{if $da}}{{$da.FailureThreshold}}{{end}}" placeholder="2"></div>
-  <div class="field"><label>Success threshold {{tooltip "alert.success-threshold"}}</label><input type="number" name="{{$prefix}}_success_threshold" value="{{if $da}}{{$da.SuccessThreshold}}{{end}}" placeholder="2"></div>
+  <div class="field"><label>Failure threshold {{tooltip "alert.failure-threshold"}}</label><input type="number" name="{{$prefix}}_failure_threshold" value="{{if $da}}{{with $da.FailureThreshold}}{{.}}{{end}}{{end}}" placeholder="2"></div>
+  <div class="field"><label>Success threshold {{tooltip "alert.success-threshold"}}</label><input type="number" name="{{$prefix}}_success_threshold" value="{{if $da}}{{with $da.SuccessThreshold}}{{.}}{{end}}{{end}}" placeholder="2"></div>
 </div>
-<div class="field"><label><input type="checkbox" name="{{$prefix}}_send_on_resolved" {{if $da}}{{if deref $da.SendOnResolved}}checked{{end}}{{else}}checked{{end}}> Send on resolved {{tooltip "alert.send-on-resolved"}}</label></div>
+<div class="field"><label><input type="checkbox" name="{{$prefix}}_send_on_resolved" {{if $da}}{{if deref $da.SendOnResolved}}checked{{end}}{{else if not .Cfg}}checked{{end}}> Send on resolved {{tooltip "alert.send-on-resolved"}}</label></div>
+{{with unreadKeys $prefix .Cfg}}<p class="muted">Not read by Gatus, kept in the file: {{range $i, $k := .}}{{if $i}}, {{end}}<code>{{$k}}</code>{{end}}</p>{{end}}
 {{end}}

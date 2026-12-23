@@ -48,8 +48,9 @@ The admin panel exposes these sections, each mapped 1:1 to a Gatus config file:
 | **UI / Public Page** | `ui.yaml` | Gatus public page branding: title, header, logo URL, dashboard copy, custom CSS, favicons, sort/filter defaults, nav buttons. |
 | **Admin Brand** | `brand/admin.yaml` + `brand/assets/` | This admin panel's own branding — separate from the public page. Upload a square logo (sidebar), a full logo (login), favicon, and tweak colors / fonts. |
 | **Announcements** | `announcements.yaml` | Banner messages (outage / warning / info / operational). |
-| **Maintenance** | `maintenance.yaml` | Scheduled downtime windows. Alerts are suppressed inside them. |
-| **Core** | `core.yaml` | Web server address/port, storage backend (memory/sqlite/postgres), basic auth, concurrency, metrics. |
+| **Maintenance** | `maintenance.yaml` | One global window, daily or on chosen weekdays. Gatus sends no alerts inside it. |
+| **Core** | `core.yaml` | Web server address/port, storage backend (memory/sqlite/postgres), concurrency, metrics. |
+| **Security** | `security.yaml` | Login for the public status page: basic auth or OIDC. |
 | **Advanced YAML** | every file | Raw editor for each config file, with YAML validation on save. |
 
 After saving any change, click **Apply & Restart Gatus** to make Gatus reload.

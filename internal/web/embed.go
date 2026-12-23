@@ -9,8 +9,10 @@ import (
 	"strings"
 
 	"github.com/gorilla/csrf"
+	"gopkg.in/yaml.v3"
 
 	"github.com/onatakduman/gatus-admin/internal/brand"
+	"github.com/onatakduman/gatus-admin/internal/configio"
 )
 
 // daOf reads a DefaultAlert-pointer field off any provider struct pointer.
@@ -40,6 +42,23 @@ func daOf(provider any) any {
 		return nil
 	}
 	return f.Interface()
+}
+
+// unreadKeys lists the keys of an alerting provider that Gatus ignores. prefix is
+// the one the provider's form fields carry.
+func unreadKeys(prefix string, provider any) []string {
+	switch prefix {
+	case "awsses":
+		prefix = "aws-ses"
+	case "incidentio":
+		prefix = "incident-io"
+	}
+	v := reflect.ValueOf(provider)
+	if v.Kind() != reflect.Pointer || v.IsNil() {
+		return nil
+	}
+	extra, _ := v.Elem().FieldByName("Extra").Interface().(map[string]yaml.Node)
+	return configio.UnreadAlertingKeys(prefix, extra)
 }
 
 //go:embed templates/*.html
@@ -85,7 +104,7 @@ func parseAll() *template.Template {
 		"join":          strings.Join,
 		"list":          func(items ...any) []any { return items },
 		"daOf":          daOf,
-		"daOfGeneric":   daOf,
+		"unreadKeys":    unreadKeys,
 		"docsURL":       docsURL,
 		"docsLabel":     docsLabel,
 		"docsContent":   docsContent,

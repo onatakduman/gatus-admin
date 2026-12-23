@@ -22,7 +22,12 @@ func (h *Handlers) CorePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	doc := &configio.CoreFileDoc{}
+	old := &configio.CoreFileDoc{}
+	if err := configio.Load(h.path(configio.CoreFile), old); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	doc := &configio.CoreFileDoc{Security: old.Security}
 
 	webPort, _ := strconv.Atoi(strings.TrimSpace(r.FormValue("web_port")))
 	webAddr := strings.TrimSpace(r.FormValue("web_address"))
@@ -34,12 +39,6 @@ func (h *Handlers) CorePost(w http.ResponseWriter, r *http.Request) {
 	storagePath := strings.TrimSpace(r.FormValue("storage_path"))
 	if storageType != "" || storagePath != "" {
 		doc.Storage = &configio.StorageSettings{Type: storageType, Path: storagePath}
-	}
-
-	user := strings.TrimSpace(r.FormValue("security_user"))
-	pass := strings.TrimSpace(r.FormValue("security_pass"))
-	if user != "" && pass != "" {
-		doc.Security = &configio.Security{Basic: &configio.BasicAuth{Username: user, Password: pass}}
 	}
 
 	metrics := r.FormValue("metrics") == "on"

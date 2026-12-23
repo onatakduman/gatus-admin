@@ -5,7 +5,7 @@
   {{template "flashes" .}}
   {{template "docspanel" .}}
   <h1 class="page-title">Core</h1>
-  <p class="page-subtitle">Web server, storage, security, metrics. Advanced users only.</p>
+  <p class="page-subtitle">Web server, storage, metrics. Advanced users only. The login for the status page is under <a href="/admin/security">Security</a>.</p>
 
   <form method="post" action="/admin/core">
     {{.CSRFField}}
@@ -29,15 +29,6 @@
           </select>
         </div>
         <div class="field"><label>Path</label><input type="text" name="storage_path" value="{{if .Core.Storage}}{{.Core.Storage.Path}}{{end}}"></div>
-      </div>
-    </div>
-
-    <div class="section-card">
-      <div class="section-title">Basic auth (Security)</div>
-      <p class="muted" style="margin-bottom: 12px;">If set, the public status page will require basic auth. Leave empty to disable.</p>
-      <div class="row">
-        <div class="field"><label>Username</label><input type="text" name="security_user" value="{{if .Core.Security}}{{if .Core.Security.Basic}}{{.Core.Security.Basic.Username}}{{end}}{{end}}"></div>
-        <div class="field"><label>Password</label><input type="password" name="security_pass" value="{{if .Core.Security}}{{if .Core.Security.Basic}}{{.Core.Security.Basic.Password}}{{end}}{{end}}"></div>
       </div>
     </div>
 

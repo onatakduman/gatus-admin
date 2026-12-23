@@ -199,6 +199,7 @@ body.docs-hidden .layout { grid-template-columns: 240px 1fr 0; }
 
 /* Flashes */
 .flash { padding: 10px 14px; border-left: 3px solid; margin-bottom: 16px; border-radius: calc(var(--radius) - 4px); }
+.flash ul { margin: 6px 0 0; padding-left: 20px; }
 .flash.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--foreground); }
 .flash.err { border-color: var(--err); background: color-mix(in srgb, var(--err) 10%, transparent); color: var(--foreground); }
 
@@ -217,7 +218,7 @@ body.docs-hidden .layout { grid-template-columns: 240px 1fr 0; }
 form label { display: block; margin-bottom: 4px; color: var(--muted-foreground); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
 .field { margin-bottom: 16px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-input[type=text], input[type=password], input[type=number], input[type=url], input[type=email], input[type=datetime-local], input[type=color], select, textarea {
+input[type=text], input[type=password], input[type=number], input[type=time], input[type=url], input[type=email], input[type=datetime-local], input[type=color], select, textarea {
   width: 100%;
   background: var(--background);
   border: 1px solid var(--input);

@@ -2,9 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"slices"
 	"strings"
-
-	"github.com/go-chi/chi/v5"
 
 	"github.com/onatakduman/gatus-admin/internal/configio"
 )
@@ -36,9 +35,10 @@ func (h *Handlers) SuiteCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+	// Unlike endpoints, Gatus refuses the same suite name in two groups.
 	for _, s := range doc.Suites {
 		if s.Name == name {
-			h.flashErr(r, w, "duplicate name: "+name)
+			h.flashErr(r, w, "not added: the suite "+endpointLabel(s.Group, s.Name)+" already has this name")
 			http.Redirect(w, r, "/admin/suites", http.StatusFound)
 			return
 		}
@@ -77,23 +77,28 @@ func (h *Handlers) SuiteCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) SuiteDelete(w http.ResponseWriter, r *http.Request) {
-	name := chi.URLParam(r, "name")
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	group, name := r.FormValue("group"), r.FormValue("name")
 	doc := &configio.SuitesFileDoc{}
 	if err := configio.Load(h.path(SuitesFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	out := doc.Suites[:0]
-	for _, s := range doc.Suites {
-		if s.Name != name {
-			out = append(out, s)
-		}
+	idx := slices.IndexFunc(doc.Suites, func(s configio.Suite) bool {
+		return s.Group == group && s.Name == name
+	})
+	if idx < 0 {
+		http.NotFound(w, r)
+		return
 	}
-	doc.Suites = out
+	doc.Suites = slices.Delete(doc.Suites, idx, idx+1)
 	if err := configio.Save(h.path(SuitesFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	h.flashOk(r, w, "suite deleted: "+name)
+	h.flashOk(r, w, "suite deleted: "+endpointLabel(group, name))
 	http.Redirect(w, r, "/admin/suites", http.StatusFound)
 }

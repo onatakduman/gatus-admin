@@ -44,7 +44,7 @@ var Tooltips = map[string]string{
 	"alert.minimum-reminder-interval":  "Suppress repeated notifications within this duration (min 5m).",
 
 	// Alerting — ntfy
-	"alerting.ntfy.server-url": "e.g. https://ntfy.sh or a self-hosted ntfy instance.",
+	"alerting.ntfy.url": "Self-hosted ntfy address. Blank = https://ntfy.sh.",
 	"alerting.ntfy.topic":      "Channel name subscribers watch.",
 	"alerting.ntfy.token":      "Optional ntfy access token for protected topics.",
 	"alerting.ntfy.priority":   "1-5 (min-max). Higher = more attention.",
@@ -74,7 +74,6 @@ var Tooltips = map[string]string{
 
 	// Alerting — PagerDuty / Opsgenie / Pushover etc.
 	"alerting.pagerduty.integration-key": "PagerDuty Events v2 integration key.",
-	"alerting.pagerduty.severity":        "critical | error | warning | info.",
 	"alerting.opsgenie.api-key":          "Opsgenie API key.",
 	"alerting.opsgenie.priority":         "P1 (critical) – P5 (lowest). Default: P3.",
 	"alerting.pushover.application-token": "Pushover application API token.",
@@ -93,38 +92,37 @@ var Tooltips = map[string]string{
 	"alerting.gitlab.authorization-key": "Authorization key from the GitLab webhook config.",
 
 	// Alerting — Chat apps / platforms
-	"alerting.matrix.homeserver-url": "e.g. https://matrix.org.",
-	"alerting.matrix.user-id":        "Matrix user ID, e.g. @alice:matrix.org.",
-	"alerting.matrix.password":       "Matrix account password.",
-	"alerting.matrix.room-id":        "Room ID or alias to post into.",
-	"alerting.line.token":            "LINE Messaging API channel access token.",
-	"alerting.line.user-id":          "LINE target user ID.",
-	"alerting.zulip.api-url":         "Zulip API URL.",
-	"alerting.zulip.api-key":         "Zulip bot API key.",
-	"alerting.zulip.bot-name":        "Zulip bot email/name used to post.",
-	"alerting.zulip.to":              "Zulip topic or user to notify.",
+	"alerting.matrix.server-url": "Homeserver client URL. Blank = https://matrix-client.matrix.org.",
+	"alerting.matrix.access-token":        "Access token of the account that posts. Gatus does not log in with a password.",
+	"alerting.matrix.internal-room-id":        "Internal room ID, e.g. !abc:matrix.org. Not the #alias.",
+	"alerting.line.channel-access-token":            "LINE Messaging API channel access token.",
+	"alerting.line.user-ids":          "LINE user IDs to notify, comma-separated.",
+	"alerting.zulip.domain":         "Zulip host without https://, e.g. example.zulipchat.com.",
+	"alerting.zulip.bot-api-key":         "API key of the bot.",
+	"alerting.zulip.bot-email":        "Email address of the bot.",
+	"alerting.zulip.topic": "Topic to post under. Blank = Gatus.",
+	"alerting.zulip.channel-id":              "Numeric ID of the channel to post in.",
 
 	// Alerting — Incident/monitoring platforms
 	"alerting.datadog.api-key":       "Datadog API key.",
 	"alerting.datadog.site":          "datadoghq.com or datadoghq.eu.",
-	"alerting.newrelic.api-key":      "New Relic user key.",
+	"alerting.newrelic.insert-key":      "New Relic insert key.",
 	"alerting.newrelic.account-id":   "New Relic account ID.",
 	"alerting.splunk.hec-url":        "Splunk HTTP Event Collector URL.",
 	"alerting.splunk.hec-token":      "Splunk HEC token.",
 	"alerting.squadcast.webhook-url": "Squadcast incoming webhook URL.",
-	"alerting.squadcast.routing-key": "Squadcast routing key.",
-	"alerting.ilert.api-key":         "ilert API key.",
-	"alerting.ilert.incident-key":    "ilert incident de-duplication key.",
-	"alerting.incident-io.routing-key": "incident.io routing key.",
+	"alerting.ilert.integration-key":         "Key of the ilert integration (alert source).",
+	"alerting.incident-io.auth-token": "Token of the HTTP alert source.",
+	"alerting.incident-io.url": "HTTP alert source URL; starts with https://api.incident.io/v2/alert_events/http/.",
 	"alerting.signl4.team-secret":    "SIGNL4 team secret.",
 	"alerting.homeassistant.url":     "Home Assistant instance URL, e.g. http://homeassistant:8123.",
 	"alerting.homeassistant.token":   "Home Assistant long-lived access token.",
 
 	// Alerting — SMS / email providers
-	"alerting.twilio.account-sid": "Twilio account SID.",
-	"alerting.twilio.auth-token":  "Twilio auth token.",
+	"alerting.twilio.sid": "Twilio account SID.",
+	"alerting.twilio.token":  "Twilio auth token.",
 	"alerting.twilio.from":        "Sender phone number.",
-	"alerting.twilio.to":          "Recipient phone numbers (comma-separated).",
+	"alerting.twilio.to":          "Recipient phone number.",
 	"alerting.vonage.api-key":     "Vonage API key.",
 	"alerting.vonage.api-secret":  "Vonage API secret.",
 	"alerting.plivo.auth-id":      "Plivo Auth ID.",
@@ -138,7 +136,7 @@ var Tooltips = map[string]string{
 	"alerting.awsses.to":          "Recipient addresses (comma-separated).",
 	"alerting.signal.number":      "Sender phone number registered with Signal-Cli.",
 	"alerting.signal.recipients":  "Recipient phone numbers (+E.164).",
-	"alerting.signal.url":         "Signal REST API endpoint.",
+	"alerting.signal.api-url":         "Signal REST API endpoint.",
 
 	// Alerting — Automation
 	"alerting.ifttt.webhook-key": "IFTTT Maker key.",
@@ -149,7 +147,7 @@ var Tooltips = map[string]string{
 
 	// Alerting — Custom
 	"alerting.custom.url":     "Any webhook URL. Placeholders in body/headers: [ENDPOINT_NAME], [ENDPOINT_GROUP], [ENDPOINT_URL], [ALERT_DESCRIPTION].",
-	"alerting.custom.method":  "HTTP method. Default: POST.",
+	"alerting.custom.method":  "HTTP method. Gatus sends GET when none is set.",
 	"alerting.custom.headers": "HTTP headers to send with the webhook call.",
 	"alerting.custom.body":    "Template body with placeholders. JSON or form-encoded.",
 
@@ -198,12 +196,13 @@ var Tooltips = map[string]string{
 
 	// Security
 	"security.basic.username":  "Username for HTTP Basic Auth on the public page.",
-	"security.basic.password":  "Password for HTTP Basic Auth on the public page.",
+	"security.basic.password":  "Stored as a bcrypt hash. At most 72 bytes.",
 	"security.oidc.issuer-url": "Identity provider issuer URL, e.g. https://accounts.google.com.",
-	"security.oidc.redirect-url": "OIDC callback URL registered at the provider.",
+	"security.oidc.redirect-url": "Registered at the provider. Must end with /authorization-code/callback.",
 	"security.oidc.client-id":  "OIDC client ID.",
 	"security.oidc.client-secret": "OIDC client secret.",
-	"security.oidc.scopes":     "Requested OIDC scopes (comma or space separated).",
+	"security.oidc.scopes":     "Requested OIDC scopes. Blank = openid.",
+	"security.oidc.allowed-subjects": "Only these subjects (the sub claim) may log in. Blank = everyone the provider lets in.",
 
 	// Global
 	"metrics":                    "Expose Prometheus metrics at /metrics.",
@@ -217,11 +216,11 @@ var Tooltips = map[string]string{
 	"announcement.archived":  "Hidden from the primary banner; shown in Past Announcements.",
 
 	// Maintenance
-	"maintenance.window.name":      "Friendly label for the window (optional).",
-	"maintenance.window.start":     "RFC3339 UTC start time.",
-	"maintenance.window.duration":  "Duration, e.g. 1h, 30m.",
-	"maintenance.window.recurring": "none | daily | weekly | monthly.",
-	"maintenance.window.endpoints": "Endpoint names or glob patterns this window applies to.",
+	"maintenance.enabled":  "Off keeps the window in the file without using it.",
+	"maintenance.start":    "Time of day the window starts, in the time zone below.",
+	"maintenance.duration": "How long it lasts, e.g. 30m or 1h30m. At most 24h.",
+	"maintenance.timezone": "IANA name, e.g. Europe/Istanbul. Blank = UTC.",
+	"maintenance.every":    "Days on which the window starts. None ticked = every day.",
 
 	// Tunneling
 	"tunneling.type":        "Only 'SSH' is supported today.",
@@ -238,7 +237,7 @@ var Tooltips = map[string]string{
 	"suite.context":  "Key-value map available to all endpoints as [CONTEXT].key.",
 
 	// External endpoints
-	"external-endpoint.name":      "Unique name.",
+	"external-endpoint.name":      "Unique within its group.",
 	"external-endpoint.group":     "Group name on the status page.",
 	"external-endpoint.token":     "Bearer token clients POST back to /api/v1/endpoints/{key}/external.",
 	"external-endpoint.heartbeat.interval": "Alert if no push received within this duration.",
