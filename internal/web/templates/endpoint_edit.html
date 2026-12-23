@@ -8,8 +8,10 @@
   <p class="page-subtitle">{{.Endpoint.Name}}</p>
 
   <div class="section-card">
-    <form method="post" action="/admin/endpoints/{{.Endpoint.Name}}">
+    <form method="post" action="/admin/endpoints/edit">
       {{.CSRFField}}
+      <input type="hidden" name="original_group" value="{{.Endpoint.Group}}">
+      <input type="hidden" name="original_name" value="{{.Endpoint.Name}}">
       <div class="row">
         <div class="field"><label>Name *</label><input type="text" name="name" required value="{{.Endpoint.Name}}"></div>
         <div class="field"><label>Group</label><input type="text" name="group" value="{{.Endpoint.Group}}"></div>
@@ -19,7 +21,7 @@
         <div class="field"><label>Method</label>
           <select name="method">
             <option value="" {{if eq .Endpoint.Method ""}}selected{{end}}>(default GET)</option>
-            {{range $m := (list "GET" "POST" "PUT" "DELETE" "HEAD")}}<option {{if eq $.Endpoint.Method $m}}selected{{end}}>{{$m}}</option>{{end}}
+            {{range $m := .Methods}}<option {{if eq $.Endpoint.Method $m}}selected{{end}}>{{$m}}</option>{{end}}
           </select>
         </div>
         <div class="field"><label>Interval</label><input type="text" name="interval" value="{{.Endpoint.Interval}}"></div>

@@ -17,6 +17,7 @@ type Handlers struct {
 	Tpl            *web.Templates
 	Store          *auth.Store
 	PasswordHash   string
+	LoginLimiter   *auth.LoginLimiter
 	Dev            bool
 	StatusURL      string
 	BrandStore     brand.Store
@@ -37,6 +38,10 @@ func (h *Handlers) RequireAuth(next http.Handler) http.Handler {
 }
 
 func (h *Handlers) render(w http.ResponseWriter, r *http.Request, name string, data map[string]any) {
+	h.renderStatus(w, r, http.StatusOK, name, data)
+}
+
+func (h *Handlers) renderStatus(w http.ResponseWriter, r *http.Request, status int, name string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
 	}
@@ -59,6 +64,11 @@ func (h *Handlers) render(w http.ResponseWriter, r *http.Request, name string, d
 		} else {
 			data["GatusCustomCSS"] = template.CSS("")
 		}
+	}
+	if status != http.StatusOK {
+		// Sent before the body, so the headers have to be complete by now.
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(status)
 	}
 	if err := h.Tpl.Render(w, r, name, data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

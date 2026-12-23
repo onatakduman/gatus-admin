@@ -340,8 +340,12 @@ type FullAlertingSettings struct {
 	Webex         *WebhookProvider       `yaml:"webex,omitempty"`
 	Zapier        *WebhookProvider       `yaml:"zapier,omitempty"`
 	Zulip         *ZulipProvider         `yaml:"zulip,omitempty"`
+
+	// Providers this build has no form for, kept as they are in the file.
+	Extra map[string]any `yaml:",inline"`
 }
 
 type FullAlertingFileDoc struct {
 	Alerting FullAlertingSettings `yaml:"alerting"`
+	Extra    map[string]any       `yaml:",inline"`
 }
