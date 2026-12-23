@@ -133,7 +133,7 @@ var docsHTML = map[string]template.HTML{
 <h4>Example: ntfy + Slack</h4>
 <pre><code>alerting:
   ntfy:
-    server-url: https://ntfy.sh
+    url: https://ntfy.sh
     topic: my-alerts
     default-alert:
       failure-threshold: 2
@@ -189,41 +189,37 @@ var docsHTML = map[string]template.HTML{
 `),
 
 	"maintenance": template.HTML(`
-<p>Scheduled downtime windows. Alerts are suppressed inside an active window.</p>
+<p>One global window, repeated daily or on certain days. Gatus sends no alerts inside it. To silence a single endpoint, set <code>maintenance-windows</code> on that endpoint.</p>
 <table>
 <thead><tr><th>Field</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>start</code></td><td>RFC3339 UTC start time.</td></tr>
-<tr><td><code>duration</code></td><td>e.g. <code>1h</code>, <code>30m</code>.</td></tr>
-<tr><td><code>recurring</code></td><td><code>none</code> · <code>daily</code> · <code>weekly</code> · <code>monthly</code>.</td></tr>
-<tr><td><code>endpoints</code></td><td>Endpoint names or glob patterns this window applies to.</td></tr>
+<tr><td><code>start</code></td><td>Time of day, e.g. <code>23:00</code>.</td></tr>
+<tr><td><code>duration</code></td><td>e.g. <code>30m</code>, <code>1h30m</code>. At most 24h.</td></tr>
+<tr><td><code>timezone</code></td><td>e.g. <code>Europe/Istanbul</code>. Default UTC.</td></tr>
+<tr><td><code>every</code></td><td>Days such as <code>Monday</code>. Empty = every day.</td></tr>
 </tbody>
 </table>
+<p>Leave start and duration blank for no window.</p>
 <p><a href="https://gatus.io/docs/maintenance" target="_blank" rel="noopener">Full docs →</a></p>
 `),
 
 	"security": template.HTML(`
-<p>Protect the public Gatus page with HTTP Basic Auth or OIDC.</p>
+<p>Protect the public Gatus page with HTTP Basic Auth or OIDC. The login guards the monitoring data; the empty page frame and the badges stay reachable.</p>
 <h4>Basic auth</h4>
 <pre><code>security:
-  authentication:
-    type: basic
-    basic:
-      username: alice
-      password: $2a$12$...   # bcrypt hash
+  basic:
+    username: alice
+    password-bcrypt-base64: JDJhJDEw...   # base64 of the bcrypt hash
 </code></pre>
 <h4>OIDC</h4>
 <pre><code>security:
-  authentication:
-    type: oidc
-    oidc:
-      issuer-url: https://accounts.google.com
-      redirect-url: https://status.example.com/authorization-code/callback
-      client-id: ...
-      client-secret: ...
-      scopes: [openid, profile, email]
-  authorization:
-    admin-groups: ["admin@example.com"]
+  oidc:
+    issuer-url: https://accounts.google.com
+    redirect-url: https://status.example.com/authorization-code/callback
+    client-id: ...
+    client-secret: ...
+    scopes: [openid]
+    allowed-subjects: ["1234567890"]
 </code></pre>
 <p><a href="https://gatus.io/docs/security" target="_blank" rel="noopener">Full docs →</a></p>
 `),

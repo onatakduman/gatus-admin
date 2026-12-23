@@ -135,11 +135,11 @@ func newRouter(h *handlers.Handlers, secretKey []byte, dev bool) http.Handler {
 
 			r.Get("/external-endpoints", h.ExternalList)
 			r.Post("/external-endpoints", h.ExternalCreate)
-			r.Post("/external-endpoints/{name}/delete", h.ExternalDelete)
+			r.Post("/external-endpoints/delete", h.ExternalDelete)
 
 			r.Get("/suites", h.SuitesList)
 			r.Post("/suites", h.SuiteCreate)
-			r.Post("/suites/{name}/delete", h.SuiteDelete)
+			r.Post("/suites/delete", h.SuiteDelete)
 
 			r.Get("/core", h.CoreGet)
 			r.Post("/core", h.CorePost)

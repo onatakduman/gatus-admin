@@ -1,20 +1,7 @@
 package configio
 
-// ── Maintenance (windows[] schema) ────────────────────────────────────────
-
-type MaintenanceWindowsFileDoc struct {
-	Maintenance MaintenanceBlock `yaml:"maintenance"`
-}
-
-type MaintenanceBlock struct {
-	// Legacy single-window fields kept for migration tolerance.
-	Start string `yaml:"start,omitempty"`
-	End   string `yaml:"end,omitempty"`
-	Every string `yaml:"every,omitempty"`
-	// Preferred: list of windows.
-	Windows []MWindow `yaml:"windows,omitempty"`
-}
-
+// MWindow is a maintenance window of an endpoint. Its keys other than start and
+// duration go through Extra.
 type MWindow struct {
 	Name      string         `yaml:"name,omitempty"`
 	Start     string         `yaml:"start,omitempty"`
@@ -22,39 +9,6 @@ type MWindow struct {
 	Recurring string         `yaml:"recurring,omitempty"`
 	Endpoints []string       `yaml:"endpoints,omitempty"`
 	Extra     map[string]any `yaml:",inline"`
-}
-
-// ── Security (basic + OIDC) ───────────────────────────────────────────────
-
-type SecurityFileDoc struct {
-	Security *FullSecurity `yaml:"security,omitempty"`
-}
-
-type FullSecurity struct {
-	Authentication *Authentication `yaml:"authentication,omitempty"`
-	Authorization  *Authorization  `yaml:"authorization,omitempty"`
-	// Legacy short-hand: security.basic — kept for back-compat.
-	Basic *BasicAuth `yaml:"basic,omitempty"`
-}
-
-type Authentication struct {
-	Type  string     `yaml:"type,omitempty"` // basic | oidc | none
-	Basic *BasicAuth `yaml:"basic,omitempty"`
-	OIDC  *OIDC      `yaml:"oidc,omitempty"`
-}
-
-type OIDC struct {
-	IssuerURL    string   `yaml:"issuer-url,omitempty"`
-	RedirectURL  string   `yaml:"redirect-url,omitempty"`
-	ClientID     string   `yaml:"client-id,omitempty"`
-	ClientSecret string   `yaml:"client-secret,omitempty"`
-	Scopes       []string `yaml:"scopes,omitempty"`
-}
-
-type Authorization struct {
-	DefaultRole  string   `yaml:"default-role,omitempty"`
-	AdminGroups  []string `yaml:"admin-groups,omitempty"`
-	ViewerGroups []string `yaml:"viewer-groups,omitempty"`
 }
 
 // ── Tunneling ─────────────────────────────────────────────────────────────
@@ -79,13 +33,17 @@ type ExternalEndpointsFileDoc struct {
 }
 
 type ExternalEndpoint struct {
-	Enabled   *bool      `yaml:"enabled,omitempty"`
-	Name      string     `yaml:"name"`
-	Group     string     `yaml:"group,omitempty"`
-	Token     string     `yaml:"token"`
-	Alerts    []Alert    `yaml:"alerts,omitempty"`
-	Heartbeat *Heartbeat `yaml:"heartbeat,omitempty"`
+	Enabled   *bool          `yaml:"enabled,omitempty"`
+	Name      string         `yaml:"name"`
+	Group     string         `yaml:"group,omitempty"`
+	Token     string         `yaml:"token"`
+	Alerts    []Alert        `yaml:"alerts,omitempty"`
+	Heartbeat *Heartbeat     `yaml:"heartbeat,omitempty"`
+	Extra     map[string]any `yaml:",inline"`
 }
+
+// Key is what the URL for pushing results contains.
+func (e ExternalEndpoint) Key() string { return EndpointKey(e.Group, e.Name) }
 
 type Heartbeat struct {
 	Interval string `yaml:"interval"`
@@ -105,6 +63,7 @@ type Suite struct {
 	Timeout   string         `yaml:"timeout,omitempty"`
 	Context   map[string]any `yaml:"context,omitempty"`
 	Endpoints []Endpoint     `yaml:"endpoints"`
+	Extra     map[string]any `yaml:",inline"`
 }
 
 // ── Endpoint advanced (DNS, SSH, OAuth2, IAP, TLS, badge) ─────────────────

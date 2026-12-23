@@ -1,5 +1,7 @@
 package configio
 
+import "gopkg.in/yaml.v3"
+
 // The Extra fields below collect every YAML key the struct does not name, so a
 // file that uses a Gatus option this panel has no form for survives being
 // loaded and saved.
@@ -133,7 +135,7 @@ type DefaultAlert struct {
 	FailureThreshold        int    `yaml:"failure-threshold,omitempty"`
 	SuccessThreshold        int    `yaml:"success-threshold,omitempty"`
 	SendOnResolved          *bool  `yaml:"send-on-resolved,omitempty"`
-	MinimumReminderInterval string `yaml:"minimum-reminder-interval,omitempty"`
+	Extra                   map[string]yaml.Node `yaml:",inline"`
 }
 
 type NtfyConfig struct {
@@ -169,9 +171,9 @@ type EmailConfig struct {
 type CustomConfig struct {
 	URL          string            `yaml:"url"`
 	Method       string            `yaml:"method,omitempty"`
-	Headers      map[string]string `yaml:"headers,omitempty"`
 	Body         string            `yaml:"body,omitempty"`
 	DefaultAlert *DefaultAlert     `yaml:"default-alert,omitempty"`
+	Extra        map[string]yaml.Node `yaml:",inline"`
 }
 
 type AnnouncementsFileDoc struct {
@@ -185,20 +187,11 @@ type Announcement struct {
 	Archived  bool   `yaml:"archived,omitempty"`
 }
 
-type MaintenanceFileDoc struct {
-	Maintenance *MaintenanceWindow `yaml:"maintenance,omitempty"`
-}
-
-type MaintenanceWindow struct {
-	Start string `yaml:"start,omitempty"`
-	End   string `yaml:"end,omitempty"`
-	Every string `yaml:"every,omitempty"`
-}
-
 type CoreFileDoc struct {
 	Web         *WebSettings     `yaml:"web,omitempty"`
 	Storage     *StorageSettings `yaml:"storage,omitempty"`
-	Security    *Security        `yaml:"security,omitempty"`
+	// Edited on the Security page; only carried along here.
+	Security    any              `yaml:"security,omitempty"`
 	Metrics     *bool            `yaml:"metrics,omitempty"`
 	Concurrency int              `yaml:"concurrency,omitempty"`
 }
@@ -215,13 +208,4 @@ type StorageSettings struct {
 	Caching                 *bool  `yaml:"caching,omitempty"`
 	MaximumNumberOfResults  int    `yaml:"maximum-number-of-results,omitempty"`
 	MaximumNumberOfEvents   int    `yaml:"maximum-number-of-events,omitempty"`
-}
-
-type Security struct {
-	Basic *BasicAuth `yaml:"basic,omitempty"`
-}
-
-type BasicAuth struct {
-	Username string `yaml:"username,omitempty"`
-	Password string `yaml:"password,omitempty"`
 }

@@ -40,8 +40,10 @@
           <td>{{.Interval}}</td>
           <td class="muted">{{len .Endpoints}}</td>
           <td>
-            <form method="post" action="/admin/suites/{{.Name}}/delete" class="inline-form" onsubmit="return confirm('Delete {{.Name}}?');">
+            <form method="post" action="/admin/suites/delete" class="inline-form" onsubmit="return confirm('Delete {{if .Group}}{{.Group}}/{{end}}{{.Name}}?');">
               {{$.CSRFField}}
+              <input type="hidden" name="group" value="{{.Group}}">
+              <input type="hidden" name="name" value="{{.Name}}">
               <button type="submit" class="btn danger" style="padding: 4px 10px; font-size: 11px;">Delete</button>
             </form>
           </td>

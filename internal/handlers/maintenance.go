@@ -8,24 +8,14 @@ import (
 )
 
 func (h *Handlers) MaintenanceGet(w http.ResponseWriter, r *http.Request) {
-	doc := &configio.MaintenanceWindowsFileDoc{}
-	if err := configio.Load(h.path(configio.MaintenanceFile), doc); err != nil {
+	doc, converted, dropped, err := configio.LoadMaintenance(h.path(configio.MaintenanceFile))
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	// Migrate legacy single-window schema into windows[].
-	if len(doc.Maintenance.Windows) == 0 && (doc.Maintenance.Start != "" || doc.Maintenance.End != "" || doc.Maintenance.Every != "") {
-		doc.Maintenance.Windows = []configio.MWindow{{
-			Start:     doc.Maintenance.Start,
-			Duration:  doc.Maintenance.End,
-			Recurring: doc.Maintenance.Every,
-		}}
-		doc.Maintenance.Start = ""
-		doc.Maintenance.End = ""
-		doc.Maintenance.Every = ""
-	}
 	h.render(w, r, "maintenance.html", map[string]any{
-		"Windows": doc.Maintenance.Windows,
+		"M": doc.Maintenance, "WeekDays": configio.WeekDays,
+		"Converted": converted, "Dropped": dropped,
 	})
 }
 
@@ -34,31 +24,34 @@ func (h *Handlers) MaintenancePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	names := r.Form["w_name"]
-	starts := r.Form["w_start"]
-	durations := r.Form["w_duration"]
-	recurring := r.Form["w_recurring"]
-	endpoints := r.Form["w_endpoints"]
-
-	var windows []configio.MWindow
-	for i := 0; i < len(names); i++ {
-		start := trimAt(starts, i)
-		duration := trimAt(durations, i)
-		rec := trimAt(recurring, i)
-		name := trimAt(names, i)
-		eps := splitCSV(trimAt(endpoints, i))
-		if start == "" && duration == "" && rec == "" && name == "" && len(eps) == 0 {
-			continue
-		}
-		windows = append(windows, configio.MWindow{
-			Name:      name,
-			Start:     start,
-			Duration:  duration,
-			Recurring: rec,
-			Endpoints: eps,
-		})
+	doc, converted, dropped, err := configio.LoadMaintenance(h.path(configio.MaintenanceFile))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
 	}
-	doc := &configio.MaintenanceWindowsFileDoc{Maintenance: configio.MaintenanceBlock{Windows: windows}}
+	m := doc.Maintenance
+	m.Start = formStr(r, "start")
+	m.Duration = formStr(r, "duration")
+	m.Timezone = formStr(r, "timezone")
+	m.Every = r.Form["every"]
+	if r.FormValue("enabled") != "on" {
+		off := false
+		m.Enabled = &off
+	} else if m.Enabled != nil {
+		*m.Enabled = true
+	}
+
+	if m.Start == "" && m.Duration == "" {
+		// Without a window the section has to go: Gatus takes a maintenance
+		// section with no start for a mistake and does not start.
+		doc.Maintenance = nil
+	} else if err := m.Validate(); err != nil {
+		h.renderStatus(w, r, http.StatusBadRequest, "maintenance.html", map[string]any{
+			"M": m, "WeekDays": configio.WeekDays,
+			"Converted": converted, "Dropped": dropped, "Error": err.Error(),
+		})
+		return
+	}
 	if err := configio.Save(h.path(configio.MaintenanceFile), doc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
